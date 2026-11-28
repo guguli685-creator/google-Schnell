@@ -1,0 +1,3228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Google 账号快捷中心</title>
+  <!-- 引入 Inter 字体 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- 引入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          },
+          colors: {
+            gray: {
+              25: '#FCFCFD',
+              50: '#F9FAFB',
+              100: '#F2F4F7',
+              200: '#EAECF0',
+              300: '#D0D5DD',
+              400: '#98A2B3',
+              500: '#667085',
+              600: '#475467',
+              700: '#344054',
+              800: '#1D2939',
+              900: '#101828',
+              950: '#0C111D',
+            },
+            brand: {
+              50: '#EFF8FF',
+              100: '#D1E9FF',
+              600: '#1570EF',
+              700: '#175CD3',
+            },
+            error: {
+              50: '#FEF3F2',
+              100: '#FEE4E2',
+              600: '#D92D20',
+              700: '#B42318',
+            }
+          },
+          boxShadow: {
+            'xs': '0px 1px 2px rgba(16, 24, 40, 0.05)',
+            'sm': '0px 1px 3px rgba(16, 24, 40, 0.1), 0px 1px 2px rgba(16, 24, 40, 0.06)',
+            'lg': '0px 12px 16px -4px rgba(16, 24, 40, 0.08), 0px 4px 6px -2px rgba(16, 24, 40, 0.03)',
+            'xl': '0px 20px 24px -4px rgba(16, 24, 40, 0.08), 0px 8px 8px -4px rgba(16, 24, 40, 0.03)',
+            'dock': '0px 8px 24px -4px rgba(16, 24, 40, 0.12), 0px 2px 6px -1px rgba(16, 24, 40, 0.05)',
+            'focus-gray': '0px 0px 0px 4px rgba(152, 162, 179, 0.14)',
+            'focus-brand': '0px 0px 0px 4px rgba(21, 112, 239, 0.14)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* 顶部 Y 轴渐进式模糊（严格限制在顶栏 66px 区域内，越往上卷积核越大） */
+    .progressive-blur-stack {
+      --pb-scale: 1;
+    }
+    .progressive-blur-stack .pb-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      will-change: backdrop-filter;
+    }
+    .progressive-blur-stack .pb-layer-1 {
+      backdrop-filter: blur(calc(0.6px * var(--pb-scale)));
+      -webkit-backdrop-filter: blur(calc(0.6px * var(--pb-scale)));
+      mask-image: linear-gradient(to top, transparent 0%, rgba(0, 0, 0, 1) 20%, rgba(0, 0, 0, 1) 100%);
+      -webkit-mask-image: linear-gradient(to top, transparent 0%, rgba(0, 0, 0, 1) 20%, rgba(0, 0, 0, 1) 100%);
+    }
+    .progressive-blur-stack .pb-layer-2 {
+      backdrop-filter: blur(calc(1.5px * var(--pb-scale)));
+      -webkit-backdrop-filter: blur(calc(1.5px * var(--pb-scale)));
+      mask-image: linear-gradient(to top, transparent 15%, rgba(0, 0, 0, 1) 38%, rgba(0, 0, 0, 1) 100%);
+      -webkit-mask-image: linear-gradient(to top, transparent 15%, rgba(0, 0, 0, 1) 38%, rgba(0, 0, 0, 1) 100%);
+    }
+    .progressive-blur-stack .pb-layer-3 {
+      backdrop-filter: blur(calc(3px * var(--pb-scale)));
+      -webkit-backdrop-filter: blur(calc(3px * var(--pb-scale)));
+      mask-image: linear-gradient(to top, transparent 32%, rgba(0, 0, 0, 1) 56%, rgba(0, 0, 0, 1) 100%);
+      -webkit-mask-image: linear-gradient(to top, transparent 32%, rgba(0, 0, 0, 1) 56%, rgba(0, 0, 0, 1) 100%);
+    }
+    .progressive-blur-stack .pb-layer-4 {
+      backdrop-filter: blur(calc(5.5px * var(--pb-scale)));
+      -webkit-backdrop-filter: blur(calc(5.5px * var(--pb-scale)));
+      mask-image: linear-gradient(to top, transparent 50%, rgba(0, 0, 0, 1) 74%, rgba(0, 0, 0, 1) 100%);
+      -webkit-mask-image: linear-gradient(to top, transparent 50%, rgba(0, 0, 0, 1) 74%, rgba(0, 0, 0, 1) 100%);
+    }
+    .progressive-blur-stack .pb-layer-5 {
+      backdrop-filter: blur(calc(9.5px * var(--pb-scale)));
+      -webkit-backdrop-filter: blur(calc(9.5px * var(--pb-scale)));
+      mask-image: linear-gradient(to top, transparent 66%, rgba(0, 0, 0, 1) 88%, rgba(0, 0, 0, 1) 100%);
+      -webkit-mask-image: linear-gradient(to top, transparent 66%, rgba(0, 0, 0, 1) 88%, rgba(0, 0, 0, 1) 100%);
+    }
+    .progressive-blur-stack .pb-layer-6 {
+      backdrop-filter: blur(calc(16px * var(--pb-scale)));
+      -webkit-backdrop-filter: blur(calc(16px * var(--pb-scale)));
+      mask-image: linear-gradient(to top, transparent 82%, rgba(0, 0, 0, 1) 100%);
+      -webkit-mask-image: linear-gradient(to top, transparent 82%, rgba(0, 0, 0, 1) 100%);
+    }
+
+    /* 显式隔离浅色与深色顶栏渐变融合层 */
+    .progressive-blur-tint {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.86) 0%,
+        rgba(255, 255, 255, 0.52) 58%,
+        rgba(255, 255, 255, 0) 100%
+      );
+    }
+    html.dark .progressive-blur-tint {
+      background: linear-gradient(
+        to bottom,
+        rgba(12, 17, 29, 0.90) 0%,
+        rgba(12, 17, 29, 0.56) 58%,
+        rgba(12, 17, 29, 0) 100%
+      );
+    }
+
+    /* 语言卡片与所见即所得置顶悬浮拖拽样式 */
+    .lang-option-btn {
+      touch-action: pan-y;
+    }
+    .lang-option-btn.is-placeholder {
+      opacity: 0.35;
+      border-style: dashed !important;
+    }
+    .lang-wysiwyg-ghost {
+      position: fixed;
+      z-index: 60;
+      margin: 0;
+      pointer-events: none;
+      transform: scale(1.03);
+      box-shadow: 0px 20px 28px -6px rgba(16, 24, 40, 0.22), 0px 8px 12px -4px rgba(16, 24, 40, 0.10);
+      will-change: left, top, transform;
+    }
+
+    /* Google 四色头像外环 */
+    .google-avatar-ring {
+      background: conic-gradient(#4285F4 0deg 90deg, #34A853 90deg 180deg, #FBBC05 180deg 270deg, #EA4335 270deg 360deg);
+      padding: 1.5px;
+    }
+  </style>
+</head>
+<body class="bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-50 font-sans antialiased selection:bg-brand-50 selection:text-brand-700 min-h-screen flex flex-col transition-colors duration-150">
+
+  <!-- 隐藏的 .zco 文件选择器 -->
+  <input type="file" id="zcoFileInput" accept=".zco,.js,.json" class="hidden" />
+
+  <!-- 顶部 Y 轴渐进式模糊遮罩层 -->
+  <div id="progressiveBlurOverlay" aria-hidden="true" class="progressive-blur-stack fixed top-0 inset-x-0 h-[66px] z-15 pointer-events-none select-none overflow-hidden">
+    <div class="pb-layer pb-layer-1"></div>
+    <div class="pb-layer pb-layer-2"></div>
+    <div class="pb-layer pb-layer-3"></div>
+    <div class="pb-layer pb-layer-4"></div>
+    <div class="pb-layer pb-layer-5"></div>
+    <div class="pb-layer pb-layer-6"></div>
+    <div class="progressive-blur-tint"></div>
+  </div>
+
+  <!-- 顶部极简单行导航栏 (56px) -->
+  <header class="border-b border-gray-200/70 dark:border-gray-800/70 bg-transparent sticky top-0 z-20 transition-colors">
+    <div class="max-w-[760px] mx-auto px-4 h-14 flex items-center justify-between gap-2">
+      <!-- 左侧标题与当前预设标签 -->
+      <div class="min-w-0 flex items-center gap-2">
+        <h1 id="headerTitle" class="text-[16px] font-semibold tracking-tight text-gray-900 dark:text-white truncate">Google 账号</h1>
+        <span id="presetBadge" class="hidden inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-gray-100/90 dark:bg-gray-800/90 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 truncate max-w-[110px]"></span>
+      </div>
+
+      <!-- 右侧条目统计 + 多账号名称状态胶囊 + 三条杠设置菜单按钮 -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span id="headerCountLabel" class="text-xs font-mono text-gray-500 dark:text-gray-400 mr-0.5 hidden sm:inline"></span>
+
+        <!-- 多账号状态胶囊按钮（仅展示名称，不展示邮箱） -->
+        <button
+          type="button"
+          id="headerAccountBtn"
+          aria-pressed="false"
+          class="h-8 px-2.5 inline-flex items-center gap-1.5 rounded-full border border-gray-300/90 dark:border-gray-700/90 bg-white/90 dark:bg-gray-900/90 text-gray-700 dark:text-gray-200 hover:text-gray-900 dark:hover:text-white hover:bg-white dark:hover:bg-gray-800 text-xs font-medium shadow-xs focus:outline-none focus:shadow-focus-gray transition-colors cursor-pointer"
+        >
+          <svg id="headerAccountDefaultIcon" class="w-3.5 h-3.5 pointer-events-none shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+
+          <span id="headerAvatarWrap" class="hidden relative w-5 h-5 rounded-full google-avatar-ring shrink-0 pointer-events-none">
+            <span id="headerAvatarInner" class="w-full h-full rounded-full bg-brand-600 text-white text-[10px] font-semibold flex items-center justify-center overflow-hidden">G</span>
+            <span class="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500 ring-1 ring-white dark:ring-gray-900"></span>
+          </span>
+
+          <span id="headerAccountLabel" class="pointer-events-none max-w-[100px] truncate">账号</span>
+        </button>
+
+        <!-- 三条杠设置菜单按钮 -->
+        <button
+          type="button"
+          id="headerMenuBtn"
+          aria-pressed="false"
+          class="w-8 h-8 inline-flex items-center justify-center rounded-lg border border-gray-300/90 dark:border-gray-700/90 bg-white/90 dark:bg-gray-900/90 text-gray-700 dark:text-gray-200 hover:text-gray-900 dark:hover:text-white hover:bg-white dark:hover:bg-gray-800 shadow-xs focus:outline-none focus:shadow-focus-gray transition-colors cursor-pointer"
+        >
+          <svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主内容区域 -->
+  <main class="flex-1 max-w-[760px] w-full mx-auto px-4 pt-5 pb-28">
+
+    <!-- ==================== 子页面 1：首页快捷入口列表 ==================== -->
+    <section id="viewHome" class="space-y-3">
+      <!-- 激活账号快捷切换横幅（仅显示名称，不显示邮箱） -->
+      <div id="activeAccountBanner" class="hidden rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-25 dark:bg-gray-900/80 px-3.5 py-2.5 flex items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="relative w-8 h-8 rounded-full google-avatar-ring shrink-0">
+            <div id="bannerAvatarInner" class="w-full h-full rounded-full bg-brand-600 text-white text-xs font-semibold flex items-center justify-center overflow-hidden">G</div>
+            <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-gray-900"></span>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span id="bannerAccountName" class="text-xs font-semibold text-gray-900 dark:text-white truncate">Google 账号</span>
+              <span id="bannerAuthuserTag" class="shrink-0 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">已登录</span>
+            </div>
+            <p id="bannerAccountSub" class="text-[11px] text-gray-500 dark:text-gray-400 truncate">点击任意卡片直达当前账户对应页面</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          id="bannerSwitchAccountBtn"
+          data-i18n="switchAccountBtn"
+          class="shrink-0 px-2.5 py-1 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-[11px] font-medium text-gray-700 dark:text-gray-200 shadow-xs transition-colors cursor-pointer"
+        >
+          切换账号
+        </button>
+      </div>
+
+      <div id="cardsGrid" class="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-2.5">
+        <!-- 卡片通过 JavaScript 动态渲染 -->
+      </div>
+
+      <div id="homeEmptyState" class="hidden flex-col items-center justify-center text-center py-12 px-4 border border-dashed border-gray-200 dark:border-gray-800 rounded-[10px] bg-gray-25 dark:bg-gray-900/50">
+        <p id="homeEmptyTitle" class="text-sm font-medium text-gray-900 dark:text-gray-100">暂无快捷入口</p>
+        <p id="homeEmptyDesc" class="text-xs text-gray-500 dark:text-gray-400 mt-1">点击下方「新增」或进入「导入导出」载入 .zco 预设</p>
+      </div>
+    </section>
+
+    <!-- ==================== 子页面 2：预设与导入导出管理 ==================== -->
+    <section id="viewPreset" class="hidden space-y-4">
+      <div class="flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h2 id="presetPageTitle" class="text-base font-semibold text-gray-900 dark:text-white truncate">预设与数据管理</h2>
+          <p id="presetPageSubtitle" class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">将所有网页聚合导出为 .zco，或读取 .zco 恢复预设</p>
+        </div>
+        <button
+          type="button"
+          data-nav-target="home"
+          class="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800 text-xs font-medium text-gray-700 dark:text-gray-200 shadow-xs transition-colors cursor-pointer"
+        >
+          <svg class="w-3.5 h-3.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          <span class="pointer-events-none" data-i18n="backHome">返回首页</span>
+        </button>
+      </div>
+
+      <!-- 卡片 1：一键导入 .zco 预设 -->
+      <div class="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 sm:p-5 shadow-xs space-y-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 flex items-center justify-center text-gray-700 dark:text-gray-200 shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h3 data-i18n="importCardTitle" class="text-sm font-semibold text-gray-900 dark:text-white truncate">一键导入 .zco 预设</h3>
+            <p data-i18n="importCardDesc" class="text-xs text-gray-500 dark:text-gray-400 truncate">自动读取 .zco 为 JS 对象，并载入预设名称与全部网页</p>
+          </div>
+        </div>
+
+        <div
+          id="zcoDropZone"
+          role="button"
+          tabindex="0"
+          class="group rounded-xl border border-dashed border-gray-300 dark:border-gray-700 hover:border-gray-400 dark:hover:border-gray-500 bg-gray-25 dark:bg-gray-950/60 hover:bg-gray-50/80 dark:hover:bg-gray-800/60 px-4 py-6 text-center transition-colors cursor-pointer focus:outline-none focus:shadow-focus-gray"
+        >
+          <div class="w-10 h-10 mx-auto rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-xs flex items-center justify-center text-gray-600 dark:text-gray-300 group-hover:text-gray-900 dark:group-hover:text-white transition-colors">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="12" y1="18" x2="12" y2="12"></line>
+              <line x1="9" y1="15" x2="15" y2="15"></line>
+            </svg>
+          </div>
+          <p data-i18n="dropZoneTitle" class="text-sm font-medium text-gray-900 dark:text-gray-100 mt-3">点击选择 .zco 文件导入</p>
+          <p data-i18n="dropZoneDesc" class="text-xs text-gray-500 dark:text-gray-400 mt-1">支持拖拽文件到此区域，自动识别 JS 预设结构</p>
+        </div>
+      </div>
+
+      <!-- 卡片 2：一键导出 .zco 预设 -->
+      <div class="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 sm:p-5 shadow-xs space-y-3.5">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 flex items-center justify-center text-gray-700 dark:text-gray-200 shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h3 data-i18n="exportCardTitle" class="text-sm font-semibold text-gray-900 dark:text-white truncate">一键导出 .zco 预设</h3>
+            <p data-i18n="exportCardDesc" class="text-xs text-gray-500 dark:text-gray-400 truncate">将当前全部网页聚合成一个可复用的预设文件</p>
+          </div>
+        </div>
+
+        <form id="subpageExportForm" class="space-y-3">
+          <div>
+            <label for="subpagePresetNameInput" data-i18n="presetNameLabel" class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1.5">预设名称</label>
+            <input
+              type="text"
+              id="subpagePresetNameInput"
+              required
+              class="block w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-3.5 py-2 text-sm text-gray-900 dark:text-white placeholder:text-gray-400 shadow-xs focus:border-gray-400 dark:focus:border-gray-500 focus:outline-none focus:shadow-focus-gray transition-all"
+            />
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <span id="subpageExportCountLabel" class="text-xs text-gray-500 dark:text-gray-400"></span>
+            <button
+              type="submit"
+              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gray-900 dark:bg-white hover:bg-gray-800 dark:hover:bg-gray-100 text-xs sm:text-sm font-medium text-white dark:text-gray-900 shadow-xs focus:outline-none focus:shadow-focus-gray transition-colors cursor-pointer"
+            >
+              <svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span data-i18n="exportBtn">导出 .zco 文件</span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- 卡片 3：重置默认列表 -->
+      <div class="rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-25 dark:bg-gray-900/60 p-4 sm:p-5 flex items-center justify-between gap-4">
+        <div class="min-w-0">
+          <h3 data-i18n="resetCardTitle" class="text-sm font-medium text-gray-900 dark:text-white truncate">恢复默认快捷入口</h3>
+          <p data-i18n="resetCardDesc" class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">重置为初始的 9 个 Google 账号设置链接</p>
+        </div>
+        <button
+          type="button"
+          id="resetDefaultsBtn"
+          class="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 hover:bg-error-50 dark:hover:bg-error-600/20 hover:text-error-600 dark:hover:text-error-100 hover:border-error-200 text-xs font-medium text-gray-700 dark:text-gray-200 shadow-xs transition-colors cursor-pointer"
+        >
+          <svg class="w-3.5 h-3.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+          <span data-i18n="resetBtn">重置默认</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 子页面 3：独立搜索子页面 ==================== -->
+    <section id="viewSearch" class="hidden space-y-3.5">
+      <div class="flex items-center gap-2">
+        <div class="relative flex-1">
+          <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-400">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </div>
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="输入网页名称或网址关键词搜索..."
+            class="block w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 pl-10 pr-9 py-2.5 text-sm text-gray-900 dark:text-white placeholder:text-gray-400 shadow-xs focus:border-gray-400 dark:focus:border-gray-500 focus:outline-none focus:shadow-focus-gray transition-all"
+          />
+          <button
+            type="button"
+            id="clearSearchBtn"
+            class="hidden absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer"
+          >
+            <svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          data-nav-target="home"
+          data-i18n="cancel"
+          class="shrink-0 whitespace-nowrap px-3 py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800 text-xs font-medium text-gray-700 dark:text-gray-200 shadow-xs transition-colors cursor-pointer"
+        >
+          取消
+        </button>
+      </div>
+
+      <div class="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400 px-0.5">
+        <span id="searchResultHint">全部快捷入口</span>
+        <span data-i18n="searchCardTip" class="truncate ml-2">点击卡片跳转 · 点击铅笔直接编辑</span>
+      </div>
+
+      <div id="searchCardsGrid" class="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-2.5">
+        <!-- 动态渲染 -->
+      </div>
+
+      <div id="searchEmptyState" class="hidden flex-col items-center justify-center text-center py-12 px-4 border border-dashed border-gray-200 dark:border-gray-800 rounded-[10px] bg-gray-25 dark:bg-gray-900/50">
+        <p data-i18n="searchEmptyTitle" class="text-sm font-medium text-gray-900 dark:text-gray-100">未找到匹配的快捷入口</p>
+        <p data-i18n="searchEmptyDesc" class="text-xs text-gray-500 dark:text-gray-400 mt-1">尝试更换其他关键词，或直接新增入口</p>
+        <button
+          type="button"
+          id="emptyResetSearchBtn"
+          data-i18n="clearSearchWord"
+          class="mt-3 inline-flex items-center px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800 text-xs font-medium text-gray-700 dark:text-gray-200 shadow-xs transition-colors cursor-pointer"
+        >
+          清空搜索词
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 子页面 4：三条杠设置（语言 + 主题 + 渐进式模糊） ==================== -->
+    <section id="viewSettings" class="hidden space-y-4">
+      <div class="flex items-center justify-between gap-3 h-11">
+        <div class="min-w-0">
+          <h2 data-i18n="settingsTitle" class="text-base font-semibold text-gray-900 dark:text-white leading-tight truncate">设置</h2>
+          <p data-i18n="settingsSubtitle" class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 leading-tight truncate">切换界面语言、外观主题与渐进式模糊</p>
+        </div>
+        <button
+          type="button"
+          data-nav-target="home"
+          class="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800 text-xs font-medium text-gray-700 dark:text-gray-200 shadow-xs transition-colors cursor-pointer"
+        >
+          <svg class="w-3.5 h-3.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          <span class="pointer-events-none" data-i18n="backHome">返回首页</span>
+        </button>
+      </div>
+
+      <!-- 外观主题切换卡片 -->
+      <div class="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 sm:p-5 shadow-xs space-y-3.5">
+        <div class="flex items-center gap-2.5 h-9">
+          <div class="w-8 h-8 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 flex items-center justify-center text-gray-700 dark:text-gray-200 shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2"></path>
+              <path d="M12 20v2"></path>
+              <path d="m4.93 4.93 1.41 1.41"></path>
+              <path d="m17.66 17.66 1.41 1.41"></path>
+              <path d="M2 12h2"></path>
+              <path d="M20 12h2"></path>
+              <path d="m6.34 17.66-1.41 1.41"></path>
+              <path d="m19.07 4.93-1.41 1.41"></path>
+            </svg>
+          </div>
+          <div class="min-w-0 flex-1">
+            <h3 data-i18n="themeTitle" class="text-sm font-semibold text-gray-900 dark:text-white leading-tight truncate">外观主题</h3>
+            <p data-i18n="themeDesc" class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 leading-tight truncate">选择浅色、深色或跟随系统自动切换</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2" id="themeOptionsGrid">
+          <button
+            type="button"
+            data-theme-value="light"
+            class="theme-option-btn flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl border text-xs font-medium transition-all cursor-pointer"
+          >
+            <svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+            <span data-i18n="themeLight" class="pointer-events-none">浅色</span>
+          </button>
+
+          <button
+            type="button"
+            data-theme-value="dark"
+            class="theme-option-btn flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl border text-xs font-medium transition-all cursor-pointer"
+          >
+            <svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <span data-i18n="themeDark" class="pointer-events-none">深色</span>
+          </button>
+
+          <button
+            type="button"
+            data-theme-value="system"
+            class="theme-option-btn flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl border text-xs font-medium transition-all cursor-pointer"
+          >
+            <svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+              <line x1="8" y1="21" x2="16" y2="21"></line>
+              <line x1="12" y1="17" x2="12" y2="21"></line>
+            </svg>
+            <span data-i18n="themeSystem" class="pointer-events-none">跟随系统</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 顶部 Y 轴渐进式模糊强度卡片 -->
+      <div class="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 sm:p-5 shadow-xs space-y-3.5">
+        <div class="flex items-center gap-2.5 h-9">
+          <div class="w-8 h-8 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 flex items-center justify-center text-gray-700 dark:text-gray-200 shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 12h20"></path>
+              <path d="M2 6h20" opacity="0.4"></path>
+              <path d="M2 18h20" opacity="0.85"></path>
+            </svg>
+          </div>
+          <div class="min-w-0 flex-1">
+            <h3 data-i18n="blurTitle" class="text-sm font-semibold text-gray-900 dark:text-white leading-tight truncate">渐进式模糊</h3>
+            <p data-i18n="blurDesc" class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 leading-tight truncate">卷积核随 Y 轴向上递增，顶部边缘呈现渐进虚化</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-4 gap-2" id="blurOptionsGrid">
+          <button type="button" data-blur-value="off" data-i18n="blurOff" class="blur-option-btn py-2 px-2 rounded-xl border text-xs font-medium transition-all cursor-pointer truncate">关闭</button>
+          <button type="button" data-blur-value="soft" data-i18n="blurSoft" class="blur-option-btn py-2 px-2 rounded-xl border text-xs font-medium transition-all cursor-pointer truncate">柔和</button>
+          <button type="button" data-blur-value="medium" data-i18n="blurMedium" class="blur-option-btn py-2 px-2 rounded-xl border text-xs font-medium transition-all cursor-pointer truncate">标准</button>
+          <button type="button" data-blur-value="strong" data-i18n="blurStrong" class="blur-option-btn py-2 px-2 rounded-xl border text-xs font-medium transition-all cursor-pointer truncate">强效</button>
+        </div>
+      </div>
+
+      <!-- 语言选择板块（支持所见即所得置顶拖拽排序） -->
+      <div class="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 sm:p-5 shadow-xs space-y-3.5">
+        <div class="flex items-center gap-2.5 h-9">
+          <div class="w-8 h-8 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 flex items-center justify-center text-gray-700 dark:text-gray-200 shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="2" y1="12" x2="22" y2="12"></line>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            </svg>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-2">
+              <h3 data-i18n="langTitle" class="text-sm font-semibold text-gray-900 dark:text-white leading-tight truncate">显示语言</h3>
+              <span data-i18n="langDragBadge" class="shrink-0 whitespace-nowrap inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400">长按拖动排序</span>
+            </div>
+            <p data-i18n="langDesc" class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 leading-tight truncate">支持中文、英文、日语与韩语即时切换</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="langOptionsGrid">
+          <!-- 语言选项卡片通过 JS 动态渲染 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 子页面 5：多账号切换与退出登录 ==================== -->
+    <section id="viewAccounts" class="hidden space-y-4">
+      <div class="flex items-center justify-between gap-3 h-11">
+        <div class="min-w-0">
+          <h2 data-i18n="accountsPageTitle" class="text-base font-semibold text-gray-900 dark:text-white leading-tight truncate">Google 多账号切换</h2>
+          <p data-i18n="accountsPageSubtitle" class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 leading-tight truncate">选择当前激活账号，所有卡片将自动校验登录态并直达</p>
+        </div>
+        <button
+          type="button"
+          data-nav-target="home"
+          class="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800 text-xs font-medium text-gray-700 dark:text-gray-200 shadow-xs transition-colors cursor-pointer"
+        >
+          <svg class="w-3.5 h-3.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          <span class="pointer-events-none" data-i18n="backHome">返回首页</span>
+        </button>
+      </div>
+
+      <!-- 会话校验模式切换卡片 -->
+      <div class="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 sm:p-5 shadow-xs flex items-center justify-between gap-4">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h3 data-i18n="sessionBridgeTitle" class="text-sm font-semibold text-gray-900 dark:text-white truncate">Google 官方会话校验跳板</h3>
+            <span class="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-brand-50 dark:bg-brand-600/20 text-brand-700 dark:text-brand-100">passive=true</span>
+          </div>
+          <p data-i18n="sessionBridgeDesc" class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">跳转前自动向 accounts.google.com 校验并同步跨子域登录态</p>
+        </div>
+        <button
+          type="button"
+          id="toggleSessionBridgeBtn"
+          role="switch"
+          aria-checked="true"
+          class="relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent bg-gray-900 dark:bg-white transition-colors duration-200 ease-in-out cursor-pointer focus:outline-none focus:shadow-focus-gray"
+        >
+          <span id="sessionBridgeKnob" class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white dark:bg-gray-900 shadow-xs ring-0 transition duration-200 ease-in-out translate-x-5"></span>
+        </button>
+      </div>
+
+      <!-- 已保存账号槽位列表 + 退出登录 -->
+      <div class="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 sm:p-5 shadow-xs space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 data-i18n="savedAccountsTitle" class="text-sm font-semibold text-gray-900 dark:text-white">账号槽位列表</h3>
+          <button
+            type="button"
+            id="signOutAccountBtn"
+            data-i18n="signOutBtn"
+            class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-error-200 dark:border-error-600/40 bg-error-50/70 dark:bg-error-600/15 hover:bg-error-50 dark:hover:bg-error-600/25 text-xs font-medium text-error-600 dark:text-error-100 transition-colors cursor-pointer"
+          >
+            退出登录
+          </button>
+        </div>
+
+        <div id="accountsListContainer" class="space-y-2">
+          <!-- 动态渲染账号槽位卡片 -->
+        </div>
+      </div>
+
+      <!-- 添加新 Google 账号表单 -->
+      <div class="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 sm:p-5 shadow-xs space-y-3.5">
+        <h3 data-i18n="addAccountTitle" class="text-sm font-semibold text-gray-900 dark:text-white">添加 Google 账号槽位</h3>
+        <form id="addAccountForm" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="newAccountLabelInput" data-i18n="accountAliasLabel" class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1.5">显示名称（登录状态展示此名称）</label>
+              <input
+                type="text"
+                id="newAccountLabelInput"
+                placeholder="例如：苏婉晴 / 日区主号"
+                class="block w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-gray-25 dark:bg-gray-950 px-3 py-2 text-xs text-gray-900 dark:text-white placeholder:text-gray-400 shadow-xs focus:border-gray-400 dark:focus:border-gray-500 focus:outline-none focus:shadow-focus-gray transition-all"
+              />
+            </div>
+
+            <div>
+              <label for="newAccountIdentifierInput" data-i18n="accountIdentifierLabel" class="block text-xs font-medium text-gray-700 dark:text-gray-300 mb-1.5">账号槽位 / authuser 序号</label>
+              <input
+                type="text"
+                id="newAccountIdentifierInput"
+                required
+                placeholder="例如：0 或 1 或账号标识"
+                class="block w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-gray-25 dark:bg-gray-950 px-3 py-2 text-xs font-mono text-gray-900 dark:text-white placeholder:text-gray-400 shadow-xs focus:border-gray-400 dark:focus:border-gray-500 focus:outline-none focus:shadow-focus-gray transition-all"
+              />
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <a
+              id="browserLoginHelperLink"
+              href="https://accounts.google.com/AddSession?continue=https://myaccount.google.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-i18n="browserLoginHelperLink"
+              class="text-xs text-brand-600 hover:text-brand-700 font-medium underline underline-offset-2"
+            >
+              在浏览器中登录新 Google 账号 ↗
+            </a>
+            <button
+              type="submit"
+              data-i18n="addAccountSubmitBtn"
+              class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gray-900 dark:bg-white hover:bg-gray-800 dark:hover:bg-gray-100 text-xs font-medium text-white dark:text-gray-900 shadow-xs transition-colors cursor-pointer"
+            >
+              添加并激活
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== 底部悬浮胶囊导航栏 ==================== -->
+  <nav aria-label="底部快捷导航" class="fixed bottom-5 inset-x-0 z-30 pointer-events-none px-4">
+    <div class="max-w-[440px] mx-auto flex items-center justify-center gap-2.5 pointer-events-auto">
+      <div class="flex-1 flex items-center justify-around p-1.5 rounded-full bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border border-gray-200 dark:border-gray-800 shadow-dock transition-colors">
+        <button
+          type="button"
+          data-nav-target="home"
+          class="dock-tab flex-1 flex flex-col items-center justify-center py-1.5 px-3 rounded-full transition-colors duration-150 cursor-pointer text-gray-900 dark:text-white bg-gray-100 dark:bg-gray-800"
+        >
+          <svg class="w-[18px] h-[18px] pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+          </svg>
+          <span data-i18n="navHome" class="text-[11px] font-medium leading-tight mt-0.5 pointer-events-none">首页</span>
+        </button>
+
+        <button
+          type="button"
+          data-nav-target="preset"
+          class="dock-tab flex-1 flex flex-col items-center justify-center py-1.5 px-3 rounded-full transition-colors duration-150 cursor-pointer text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
+        >
+          <svg class="w-[18px] h-[18px] pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+            <line x1="12" y1="22.08" x2="12" y2="12"></line>
+          </svg>
+          <span data-i18n="navPreset" class="text-[11px] font-medium leading-tight mt-0.5 pointer-events-none">导入导出</span>
+        </button>
+
+        <button
+          type="button"
+          id="dockAddBtn"
+          class="flex-1 flex flex-col items-center justify-center py-1.5 px-3 rounded-full transition-colors duration-150 cursor-pointer text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white active:scale-95"
+        >
+          <svg class="w-[18px] h-[18px] pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="4" ry="4"></rect>
+            <line x1="12" y1="8" x2="12" y2="16"></line>
+            <line x1="8" y1="12" x2="16" y2="12"></line>
+          </svg>
+          <span data-i18n="navAdd" class="text-[11px] font-medium leading-tight mt-0.5 pointer-events-none">新增</span>
+        </button>
+      </div>
+
+      <button
+        type="button"
+        id="dockSearchBtn"
+        aria-pressed="false"
+        class="w-[54px] h-[54px] shrink-0 rounded-full bg-white/95 dark:bg-gray-900/95 backdrop-blur-md border border-gray-200 dark:border-gray-800 shadow-dock flex items-center justify-center text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white transition-colors duration-150 cursor-pointer active:scale-95"
+      >
+        <svg class="w-5 h-5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 编辑 / 新增卡片模态框 (Untitled UI Modal) -->
+  <div id="editModal" class="hidden fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modalTitle" role="dialog" aria-modal="true">
+    <div id="editModalBackdrop" class="fixed inset-0 bg-gray-900/40 dark:bg-black/60 backdrop-blur-[2px] transition-opacity"></div>
+
+    <div class="flex min-h-full items-center justify-center p-4">
+      <div class="relative w-full max-w-md rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xl p-6 transition-all">
+        <div class="flex items-start justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-xs flex items-center justify-center text-gray-700 dark:text-gray-200">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+              </svg>
+            </div>
+            <div>
+              <h2 id="modalTitle" class="text-base font-semibold text-gray-900 dark:text-white">编辑快捷入口</h2>
+              <p id="modalSubtitle" class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">修改展示名称或目标跳转网址</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            id="closeEditModalBtn"
+            class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
+          >
+            <svg class="w-5 h-5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <form id="shortcutForm" class="mt-5 space-y-4">
+          <input type="hidden" id="cardIdInput" />
+
+          <div>
+            <label for="cardNameInput" data-i18n="fieldName" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">名称</label>
+            <input
+              type="text"
+              id="cardNameInput"
+              required
+              class="block w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-3.5 py-2 text-sm text-gray-900 dark:text-white placeholder:text-gray-400 shadow-xs focus:border-gray-400 dark:focus:border-gray-500 focus:outline-none focus:shadow-focus-gray transition-all"
+            />
+          </div>
+
+          <div>
+            <label for="cardUrlInput" data-i18n="fieldUrl" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">目标链接 (URL)</label>
+            <input
+              type="text"
+              id="cardUrlInput"
+              required
+              class="block w-full rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-950 px-3.5 py-2 text-sm font-mono text-gray-900 dark:text-white placeholder:text-gray-400 shadow-xs focus:border-gray-400 dark:focus:border-gray-500 focus:outline-none focus:shadow-focus-gray transition-all"
+            />
+            <p id="urlErrorText" data-i18n="urlInvalid" class="hidden text-xs text-error-600 mt-1.5">请输入有效的网址</p>
+          </div>
+
+          <div>
+            <label data-i18n="fieldIcon" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">图标样式</label>
+            <div id="iconPickerGrid" class="grid grid-cols-5 gap-2"></div>
+          </div>
+
+          <div class="pt-4 mt-2 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              id="deleteCardBtn"
+              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium text-error-600 hover:bg-error-50 dark:hover:bg-error-600/20 transition-colors cursor-pointer"
+            >
+              <svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              </svg>
+              <span data-i18n="delete">删除</span>
+            </button>
+
+            <div class="flex items-center gap-2.5 ml-auto">
+              <button
+                type="button"
+                id="cancelEditBtn"
+                data-i18n="cancel"
+                class="px-3.5 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium text-gray-700 dark:text-gray-200 shadow-xs transition-colors cursor-pointer"
+              >
+                取消
+              </button>
+              <button
+                type="submit"
+                data-i18n="saveChanges"
+                class="px-4 py-2 rounded-lg bg-gray-900 dark:bg-white hover:bg-gray-800 dark:hover:bg-gray-100 text-sm font-medium text-white dark:text-gray-900 shadow-xs focus:outline-none focus:shadow-focus-gray transition-colors cursor-pointer"
+              >
+                保存更改
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 导入 .zco 预设解析确认模态框 (Untitled UI Modal) -->
+  <div id="importModal" class="hidden fixed inset-0 z-50 overflow-y-auto" aria-labelledby="importModalTitle" role="dialog" aria-modal="true">
+    <div id="importModalBackdrop" class="fixed inset-0 bg-gray-900/40 dark:bg-black/60 backdrop-blur-[2px] transition-opacity"></div>
+    <div class="flex min-h-full items-center justify-center p-4">
+      <div class="relative w-full max-w-md rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xl p-6 transition-all">
+        <div class="flex items-start justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-xs flex items-center justify-center text-gray-700 dark:text-gray-200">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+            </div>
+            <div>
+              <h2 id="importModalTitle" data-i18n="importModalTitle" class="text-base font-semibold text-gray-900 dark:text-white">导入 .zco 预设</h2>
+              <p data-i18n="importModalSubtitle" class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">已读取为 JS 预设对象，请选择导入方式</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            id="closeImportModalBtn"
+            class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors cursor-pointer"
+          >
+            <svg class="w-5 h-5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="mt-4 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-25 dark:bg-gray-950/60 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span data-i18n="presetNameLabel" class="text-gray-500 dark:text-gray-400">预设名称</span>
+            <span id="importPresetNameText" class="font-semibold text-gray-900 dark:text-white truncate max-w-[220px]">未命名预设</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span data-i18n="importCountLabel" class="text-gray-500 dark:text-gray-400">包含网页数</span>
+            <span id="importItemCountText" class="font-mono font-medium text-gray-900 dark:text-white">0</span>
+          </div>
+          <div class="pt-2 border-t border-gray-200/80 dark:border-gray-800">
+            <p data-i18n="importPreviewTitle" class="text-[11px] font-medium text-gray-500 dark:text-gray-400 mb-1.5">网页列表预览：</p>
+            <ul id="importPreviewList" class="max-h-36 overflow-y-auto space-y-1 text-xs text-gray-700 dark:text-gray-300 font-mono"></ul>
+          </div>
+        </div>
+
+        <div class="pt-4 mt-4 border-t border-gray-100 dark:border-gray-800 flex flex-wrap items-center justify-end gap-2">
+          <button
+            type="button"
+            id="cancelImportBtn"
+            data-i18n="cancel"
+            class="px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800 text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200 shadow-xs transition-colors cursor-pointer"
+          >
+            取消
+          </button>
+          <button
+            type="button"
+            id="importMergeBtn"
+            data-i18n="importMerge"
+            class="px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800 text-xs sm:text-sm font-medium text-gray-900 dark:text-white shadow-xs transition-colors cursor-pointer"
+          >
+            追加合并
+          </button>
+          <button
+            type="button"
+            id="importReplaceBtn"
+            data-i18n="importReplace"
+            class="px-3.5 py-2 rounded-lg bg-gray-900 dark:bg-white hover:bg-gray-800 dark:hover:bg-gray-100 text-xs sm:text-sm font-medium text-white dark:text-gray-900 shadow-xs transition-colors cursor-pointer"
+          >
+            覆盖导入全部
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 通用确认模态框 -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
+    <div id="confirmModalBackdrop" class="fixed inset-0 bg-gray-900/40 dark:bg-black/60 backdrop-blur-[2px] transition-opacity"></div>
+    <div class="flex min-h-full items-center justify-center p-4">
+      <div class="relative w-full max-w-sm rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-xl p-6">
+        <div class="w-10 h-10 rounded-full bg-error-50 dark:bg-error-600/20 border border-error-100 dark:border-error-600/30 flex items-center justify-center text-error-600 mb-4">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+        </div>
+        <h3 id="confirmTitle" class="text-base font-semibold text-gray-900 dark:text-white">确认操作</h3>
+        <p id="confirmDescription" class="text-sm text-gray-500 dark:text-gray-400 mt-1.5">此操作不可撤销，确定要继续吗？</p>
+        <div class="mt-6 grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            id="confirmCancelBtn"
+            data-i18n="cancel"
+            class="w-full px-3.5 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800 text-sm font-medium text-gray-700 dark:text-gray-200 shadow-xs transition-colors cursor-pointer"
+          >
+            取消
+          </button>
+          <button
+            type="button"
+            id="confirmProceedBtn"
+            class="w-full px-3.5 py-2 rounded-lg bg-error-600 hover:bg-error-700 text-sm font-medium text-white shadow-xs transition-colors cursor-pointer"
+          >
+            确定
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Untitled UI 底部轻量 Toast 提示 -->
+  <div id="toastContainer" class="fixed bottom-24 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    /**
+     * 多语言字典（中文、英文、日语、韩语）
+     */
+    const I18N = {
+      'zh-CN': {
+        defaultPresetName: 'Google 账号',
+        appTitleSuffix: '快捷中心',
+        loadedPresetBadge: '已载入预设',
+        itemsCount: (n) => `${n} 项`,
+        accountBtnDefault: '账号',
+        slotPrefix: '槽位',
+        loggedInPill: '已登录',
+        signOutBtn: '退出登录',
+        accountsPageTitle: 'Google 多账号切换',
+        accountsPageSubtitle: '选择当前激活账号，所有卡片将自动校验登录态并直达',
+        sessionBridgeTitle: 'Google 官方会话校验跳板',
+        sessionBridgeDesc: '跳转前自动向 accounts.google.com 校验并同步跨子域登录态',
+        sessionBridgeOnPill: '已登录 · 校验开',
+        sessionBridgeOffPill: '已登录 · 直跳',
+        bannerSubOn: '点击任意卡片将自动校验登录态并进入该账户',
+        bannerSubOff: '点击任意卡片将携带当前账号槽位直达目标页',
+        switchAccountBtn: '切换账号',
+        savedAccountsTitle: '账号槽位列表',
+        noAccountsEmpty: '暂未添加账号槽位，请在下方添加名称与槽位序号',
+        activeSlotBadge: '当前登录',
+        addAccountTitle: '添加 Google 账号槽位',
+        accountAliasLabel: '显示名称（登录状态展示此名称）',
+        accountAliasPlaceholder: '例如：苏婉晴 / 日区主号',
+        accountIdentifierLabel: '账号槽位 / authuser 序号',
+        accountIdentifierPlaceholder: '例如：0 或 1',
+        browserLoginHelperLink: '在浏览器中登录新 Google 账号 ↗',
+        addAccountSubmitBtn: '添加并激活',
+        signOutConfirmTitle: '退出当前登录',
+        signOutConfirmDesc: '确定要退出当前账号登录状态吗？（已保存的槽位仍会保留）',
+        signOutConfirmBtn: '确认退出',
+        toastSignedOut: '已退出当前账号登录状态',
+        toastAccountActivated: (name) => `已切换至「${name}」`,
+        toastAccountAdded: (name) => `已添加并激活「${name}」`,
+        toastAccountRemoved: '已移除该账号槽位',
+        toastBridgeToggled: (on) => on ? '已开启 Google 官方会话校验跳板' : '已切换为直接跳转模式',
+        navHome: '首页',
+        navPreset: '导入导出',
+        navAdd: '新增',
+        backHome: '返回首页',
+        cancel: '取消',
+        delete: '删除',
+        saveChanges: '保存更改',
+        homeEmptyTitle: '暂无快捷入口',
+        homeEmptyDesc: '点击下方「新增」或进入「导入导出」载入 .zco 预设',
+        presetPageTitle: '预设与数据管理',
+        presetPageSubtitle: '将所有网页聚合导出为 .zco，或读取 .zco 恢复预设',
+        importCardTitle: '一键导入 .zco 预设',
+        importCardDesc: '自动读取 .zco 为 JS 对象，并载入预设名称与全部网页',
+        dropZoneTitle: '点击选择 .zco 文件导入',
+        dropZoneDesc: '支持拖拽文件到此区域，自动识别 JS 预设结构',
+        exportCardTitle: '一键导出 .zco 预设',
+        exportCardDesc: '将当前全部网页聚合成一个可复用的预设文件',
+        presetNameLabel: '预设名称',
+        presetNamePlaceholder: '例如：Google 账号常用预设',
+        exportCountText: (n) => `当前包含 <strong class="font-mono text-gray-900 dark:text-white">${n}</strong> 个网页`,
+        exportBtn: '导出 .zco 文件',
+        resetCardTitle: '恢复默认快捷入口',
+        resetCardDesc: '重置为初始的 9 个 Google 账号设置链接',
+        resetBtn: '重置默认',
+        searchPlaceholder: '输入网页名称或网址关键词搜索...',
+        searchAllHint: (n) => `全部快捷入口 (${n})`,
+        searchFoundHint: (n) => `找到 ${n} 个匹配项`,
+        searchCardTip: '点击卡片跳转 · 点击铅笔直接编辑',
+        searchEmptyTitle: '未找到匹配的快捷入口',
+        searchEmptyDesc: '尝试更换其他关键词，或直接新增入口',
+        clearSearchWord: '清空搜索词',
+        settingsTitle: '设置',
+        settingsSubtitle: '切换界面语言、外观主题与渐进式模糊',
+        themeTitle: '外观主题',
+        themeDesc: '选择浅色、深色或跟随系统自动切换',
+        themeLight: '浅色',
+        themeDark: '深色',
+        themeSystem: '跟随系统',
+        blurTitle: '渐进式模糊',
+        blurDesc: '卷积核随 Y 轴向上递增，顶部边缘呈现渐进虚化',
+        blurOff: '关闭',
+        blurSoft: '柔和',
+        blurMedium: '标准',
+        blurStrong: '强效',
+        langTitle: '显示语言',
+        langDesc: '支持中文、英文、日语与韩语即时切换',
+        langDragBadge: '长按拖动排序',
+        editModalTitle: '编辑快捷入口',
+        editModalSubtitle: '修改展示名称或目标跳转网址',
+        addModalTitle: '新增快捷入口',
+        addModalSubtitle: '添加自定义的 Google 账号或常用设置网页',
+        fieldName: '名称',
+        fieldNamePlaceholder: '例如：更改密码',
+        fieldUrl: '目标链接 (URL)',
+        fieldUrlPlaceholder: '粘贴完整网址，如 https://myaccount.google.com/...',
+        urlInvalid: '请输入有效的网址',
+        fieldIcon: '图标样式',
+        editCardAria: (name) => `编辑 ${name}`,
+        importModalTitle: '导入 .zco 预设',
+        importModalSubtitle: '已读取为 JS 预设对象，请选择导入方式',
+        importCountLabel: '包含网页数',
+        importPreviewTitle: '网页列表预览：',
+        importMerge: '追加合并',
+        importReplace: '覆盖导入全部',
+        deleteConfirmTitle: '删除快捷入口',
+        deleteConfirmDesc: (name) => `确定要删除“${name}”吗？删除后无法恢复。`,
+        deleteConfirmBtn: '确认删除',
+        resetConfirmTitle: '重置为默认列表',
+        resetConfirmDesc: '这将恢复初始的 9 个 Google 账号设置入口，并清除你自定义的修改。',
+        resetConfirmBtn: '确认重置',
+        toastUpdated: '快捷入口已更新',
+        toastAdded: '已添加新的快捷入口',
+        toastDeleted: '已删除该快捷入口',
+        toastReset: '已恢复默认列表',
+        toastImportedReplace: (name, n) => `已导入预设「${name}」（共 ${n} 项）`,
+        toastImportedMerge: (name, n) => `已追加预设「${name}」（新增 ${n} 项）`,
+        toastExported: (name) => `已导出预设「${name}.zco」`,
+        toastEmptyExport: '当前列表为空，无法导出',
+        toastImportError: '导入失败，请检查 .zco 文件格式',
+        toastReadError: '读取文件失败，请重试',
+        toastStorageError: '本地存储空间不足，保存失败',
+        toastLangChanged: '语言已切换为简体中文',
+        toastLangOrderSaved: '语言排序已保存',
+        toastThemeChanged: (mode) => `外观已切换为${mode}模式`,
+        toastBlurChanged: (level) => `渐进式模糊已设为「${level}」`
+      },
+      'en': {
+        defaultPresetName: 'Google Account',
+        appTitleSuffix: 'Quick Hub',
+        loadedPresetBadge: 'Preset Loaded',
+        itemsCount: (n) => `${n} items`,
+        accountBtnDefault: 'Account',
+        slotPrefix: 'Slot',
+        loggedInPill: 'Signed In',
+        signOutBtn: 'Sign Out',
+        accountsPageTitle: 'Google Multi-Account Switcher',
+        accountsPageSubtitle: 'Select active account; all cards verify login state & jump directly',
+        sessionBridgeTitle: 'Official Session Verification Bridge',
+        sessionBridgeDesc: 'Syncs cross-subdomain session via accounts.google.com before opening',
+        sessionBridgeOnPill: 'Signed In · Bridge On',
+        sessionBridgeOffPill: 'Signed In · Direct',
+        bannerSubOn: 'Tap any card to verify session and open for this account',
+        bannerSubOff: 'Tap any card to open with the active account slot',
+        switchAccountBtn: 'Switch',
+        savedAccountsTitle: 'Account Slots',
+        noAccountsEmpty: 'No account slots yet. Add a display name and slot index below.',
+        activeSlotBadge: 'Active',
+        addAccountTitle: 'Add Google Account Slot',
+        accountAliasLabel: 'Display Name (Shown for Login State)',
+        accountAliasPlaceholder: 'e.g. Main Profile / Work',
+        accountIdentifierLabel: 'Account Slot / authuser Index',
+        accountIdentifierPlaceholder: 'e.g. 0 or 1',
+        browserLoginHelperLink: 'Sign in to a new Google Account in browser ↗',
+        addAccountSubmitBtn: 'Add & Activate',
+        signOutConfirmTitle: 'Sign Out Current Account',
+        signOutConfirmDesc: 'Sign out of the current account state? Saved slots stay available.',
+        signOutConfirmBtn: 'Confirm Sign Out',
+        toastSignedOut: 'Signed out of current account',
+        toastAccountActivated: (name) => `Switched to "${name}"`,
+        toastAccountAdded: (name) => `Added & activated "${name}"`,
+        toastAccountRemoved: 'Account slot removed',
+        toastBridgeToggled: (on) => on ? 'Session verification bridge enabled' : 'Switched to direct jump mode',
+        navHome: 'Home',
+        navPreset: 'Import/Export',
+        navAdd: 'Add',
+        backHome: 'Back',
+        cancel: 'Cancel',
+        delete: 'Delete',
+        saveChanges: 'Save Changes',
+        homeEmptyTitle: 'No shortcuts yet',
+        homeEmptyDesc: 'Tap "Add" below or go to "Import/Export" to load a .zco preset',
+        presetPageTitle: 'Presets & Data',
+        presetPageSubtitle: 'Bundle all links into a .zco preset or load an existing one',
+        importCardTitle: 'Import .zco Preset',
+        importCardDesc: 'Parse .zco as a JS object and load preset name & all links',
+        dropZoneTitle: 'Click to select a .zco file',
+        dropZoneDesc: 'Or drag & drop here to parse JS preset structure',
+        exportCardTitle: 'Export .zco Preset',
+        exportCardDesc: 'Bundle all current shortcuts into a reusable preset file',
+        presetNameLabel: 'Preset Name',
+        presetNamePlaceholder: 'e.g. Google Account Shortcuts',
+        exportCountText: (n) => `Includes <strong class="font-mono text-gray-900 dark:text-white">${n}</strong> shortcuts`,
+        exportBtn: 'Export .zco',
+        resetCardTitle: 'Restore Default Shortcuts',
+        resetCardDesc: 'Reset to the initial 9 Google Account settings links',
+        resetBtn: 'Reset Defaults',
+        searchPlaceholder: 'Search by name or URL...',
+        searchAllHint: (n) => `All shortcuts (${n})`,
+        searchFoundHint: (n) => `Found ${n} matching items`,
+        searchCardTip: 'Tap card to open · Tap pencil to edit',
+        searchEmptyTitle: 'No matching shortcuts',
+        searchEmptyDesc: 'Try another keyword or add a new shortcut',
+        clearSearchWord: 'Clear search',
+        settingsTitle: 'Settings',
+        settingsSubtitle: 'Switch interface language, theme, and progressive blur',
+        themeTitle: 'Appearance',
+        themeDesc: 'Choose Light, Dark, or follow system setting',
+        themeLight: 'Light',
+        themeDark: 'Dark',
+        themeSystem: 'System',
+        blurTitle: 'Progressive Blur',
+        blurDesc: 'Kernel size increases upward along the Y-axis toward the top edge',
+        blurOff: 'Off',
+        blurSoft: 'Soft',
+        blurMedium: 'Standard',
+        blurStrong: 'Strong',
+        langTitle: 'Language',
+        langDesc: 'Switch between Chinese, English, Japanese, and Korean',
+        langDragBadge: 'Hold to reorder',
+        editModalTitle: 'Edit Shortcut',
+        editModalSubtitle: 'Update display title or destination URL',
+        addModalTitle: 'New Shortcut',
+        addModalSubtitle: 'Add a custom Google Account or settings link',
+        fieldName: 'Name',
+        fieldNamePlaceholder: 'e.g. Change Password',
+        fieldUrl: 'Destination URL',
+        fieldUrlPlaceholder: 'Paste full URL, e.g. https://myaccount.google.com/...',
+        urlInvalid: 'Please enter a valid URL',
+        fieldIcon: 'Icon Style',
+        editCardAria: (name) => `Edit ${name}`,
+        importModalTitle: 'Import .zco Preset',
+        importModalSubtitle: 'Parsed as JS preset object. Choose import mode:',
+        importCountLabel: 'Shortcuts Count',
+        importPreviewTitle: 'Preview:',
+        importMerge: 'Append & Merge',
+        importReplace: 'Replace All',
+        deleteConfirmTitle: 'Delete Shortcut',
+        deleteConfirmDesc: (name) => `Delete "${name}"? This action cannot be undone.`,
+        deleteConfirmBtn: 'Delete',
+        resetConfirmTitle: 'Reset to Defaults',
+        resetConfirmDesc: 'This will restore the 9 default Google Account links and clear custom edits.',
+        resetConfirmBtn: 'Confirm Reset',
+        toastUpdated: 'Shortcut updated',
+        toastAdded: 'New shortcut added',
+        toastDeleted: 'Shortcut deleted',
+        toastReset: 'Defaults restored',
+        toastImportedReplace: (name, n) => `Imported "${name}" (${n} items)`,
+        toastImportedMerge: (name, n) => `Merged "${name}" (+${n} items)`,
+        toastExported: (name) => `Exported "${name}.zco"`,
+        toastEmptyExport: 'List is empty, nothing to export',
+        toastImportError: 'Import failed, invalid .zco format',
+        toastReadError: 'Failed to read file',
+        toastStorageError: 'Storage quota exceeded',
+        toastLangChanged: 'Language switched to English',
+        toastLangOrderSaved: 'Language order saved',
+        toastThemeChanged: (mode) => `Theme switched to ${mode}`,
+        toastBlurChanged: (level) => `Progressive blur set to ${level}`
+      },
+      'ja': {
+        defaultPresetName: 'Google アカウント',
+        appTitleSuffix: 'クイックハブ',
+        loadedPresetBadge: 'プリセット適用中',
+        itemsCount: (n) => `${n} 件`,
+        accountBtnDefault: 'アカウント',
+        slotPrefix: 'スロット',
+        loggedInPill: 'ログイン済',
+        signOutBtn: 'ログアウト',
+        accountsPageTitle: 'Google マルチアカウント切替',
+        accountsPageSubtitle: '有効なアカウントを選択すると全カードでログイン状態を確認して遷移します',
+        sessionBridgeTitle: 'Google 公式セッション検証ブリッジ',
+        sessionBridgeDesc: '遷移前に accounts.google.com でログイン状態を同期・検証します',
+        sessionBridgeOnPill: 'ログイン済 · 検証 ON',
+        sessionBridgeOffPill: 'ログイン済 · 直接',
+        bannerSubOn: 'カードをタップするとログイン状態を確認してこのアカウントへ移動します',
+        bannerSubOff: 'カードをタップすると選択中のアカウントスロットへ移動します',
+        switchAccountBtn: '切替',
+        savedAccountsTitle: 'アカウントスロット一覧',
+        noAccountsEmpty: 'アカウントスロットがありません。下のフォームから名前と番号を追加してください。',
+        activeSlotBadge: '選択中',
+        addAccountTitle: 'Google アカウントスロットを追加',
+        accountAliasLabel: '表示名（ログイン状態に表示）',
+        accountAliasPlaceholder: '例：メインアカウント / 仕事用',
+        accountIdentifierLabel: 'アカウントスロット / authuser 番号',
+        accountIdentifierPlaceholder: '例：0 または 1',
+        browserLoginHelperLink: 'ブラウザで新しい Google アカウントにログイン ↗',
+        addAccountSubmitBtn: '追加して有効化',
+        signOutConfirmTitle: '現在のログイン状態を解除',
+        signOutConfirmDesc: '現在のログイン状態を解除しますか？（保存済みのスロットは残ります）',
+        signOutConfirmBtn: 'ログアウト確認',
+        toastSignedOut: '現在のアカウントのログイン状態を解除しました',
+        toastAccountActivated: (name) => `「${name}」に切り替えました`,
+        toastAccountAdded: (name) => `「${name}」を追加して有効化しました`,
+        toastAccountRemoved: 'アカウントスロットを削除しました',
+        toastBridgeToggled: (on) => on ? 'セッション検証ブリッジを有効にしました' : '直接遷移モードに切り替えました',
+        navHome: 'ホーム',
+        navPreset: '入出力',
+        navAdd: '追加',
+        backHome: '戻る',
+        cancel: 'キャンセル',
+        delete: '削除',
+        saveChanges: '保存',
+        homeEmptyTitle: 'ショートカットがありません',
+        homeEmptyDesc: '下の「追加」または「入出力」から .zco プリセットを読み込みます',
+        presetPageTitle: 'プリセット・データ管理',
+        presetPageSubtitle: 'すべてのリンクを .zco に書き出し、または読み込みます',
+        importCardTitle: '.zco プリセットを読み込む',
+        importCardDesc: '.zco を JS オブジェクトとして解析し、プリセット名とリンクを一括読込',
+        dropZoneTitle: 'クリックして .zco ファイルを選択',
+        dropZoneDesc: 'ドラッグ＆ドロップ対応・JS プリセット構造を自動認識',
+        exportCardTitle: '.zco プリセットを書き出す',
+        exportCardDesc: '現在のすべてのリンクを 1 つのプリセットファイルに集約',
+        presetNameLabel: 'プリセット名',
+        presetNamePlaceholder: '例：Google アカウント設定',
+        exportCountText: (n) => `現在 <strong class="font-mono text-gray-900 dark:text-white">${n}</strong> 件のリンクを含む`,
+        exportBtn: '.zco を書き出す',
+        resetCardTitle: '初期リストに戻す',
+        resetCardDesc: '初期の 9 個の Google アカウント設定リンクにリセットします',
+        resetBtn: '初期化',
+        searchPlaceholder: '名前や URL キーワードで検索...',
+        searchAllHint: (n) => `すべてのリンク (${n})`,
+        searchFoundHint: (n) => `${n} 件の一致`,
+        searchCardTip: 'カードで開く · 鉛筆アイコンで直接編集',
+        searchEmptyTitle: '一致するリンクが見つかりません',
+        searchEmptyDesc: '別のキーワードを試すか、新規追加してください',
+        clearSearchWord: '検索語をクリア',
+        settingsTitle: '設定',
+        settingsSubtitle: '表示言語・テーマ・プログレッシブブラーを設定します',
+        themeTitle: '外観テーマ',
+        themeDesc: 'ライト、ダーク、またはシステム設定に連動',
+        themeLight: 'ライト',
+        themeDark: 'ダーク',
+        themeSystem: 'システム',
+        blurTitle: 'プログレッシブブラー',
+        blurDesc: 'Y軸の上方向に向かってぼかしカーネルが段階的に拡大します',
+        blurOff: 'オフ',
+        blurSoft: '弱',
+        blurMedium: '標準',
+        blurStrong: '強',
+        langTitle: '表示言語',
+        langDesc: '中国語・英語・日本語・韓国語を即時切り替え',
+        langDragBadge: '長押しで並べ替え',
+        editModalTitle: 'ショートカットを編集',
+        editModalSubtitle: '表示名またはリンク先 URL を変更',
+        addModalTitle: '新規ショートカット',
+        addModalSubtitle: 'Google アカウントやよく使う設定ページを追加',
+        fieldName: '名称',
+        fieldNamePlaceholder: '例：パスワードの変更',
+        fieldUrl: 'リンク先 (URL)',
+        fieldUrlPlaceholder: 'URL を貼り付け（例：https://myaccount.google.com/...）',
+        urlInvalid: '有効な URL を入力してください',
+        fieldIcon: 'アイコン',
+        editCardAria: (name) => `${name} を編集`,
+        importModalTitle: '.zco プリセットのインポート',
+        importModalSubtitle: 'JS プリセットとして解析しました。取り込み方法を選択：',
+        importCountLabel: 'リンク数',
+        importPreviewTitle: 'プレビュー：',
+        importMerge: '追加して結合',
+        importReplace: 'すべて上書き',
+        deleteConfirmTitle: 'ショートカットを削除',
+        deleteConfirmDesc: (name) => `「${name}」を削除しますか？この操作は取り消せません。`,
+        deleteConfirmBtn: '削除する',
+        resetConfirmTitle: '初期リストにリセット',
+        resetConfirmDesc: '初期の 9 個のリンクに戻し、カスタム変更を消去します。',
+        resetConfirmBtn: 'リセット確認',
+        toastUpdated: '更新しました',
+        toastAdded: '新しいリンクを追加しました',
+        toastDeleted: '削除しました',
+        toastReset: '初期リストに戻しました',
+        toastImportedReplace: (name, n) => `プリセット「${name}」を読み込みました（${n} 件）`,
+        toastImportedMerge: (name, n) => `プリセット「${name}」を追加しました（+${n} 件）`,
+        toastExported: (name) => `「${name}.zco」を書き出しました`,
+        toastEmptyExport: 'リストが空のため書き出せません',
+        toastImportError: '読み込みに失敗しました。.zco 形式を確認してください',
+        toastReadError: 'ファイルの読み込みに失敗しました',
+        toastStorageError: 'ストレージ容量が不足しています',
+        toastLangChanged: '言語を日本語に切り替えました',
+        toastLangOrderSaved: '言語の並び順を保存しました',
+        toastThemeChanged: (mode) => `テーマを${mode}に切り替えました`,
+        toastBlurChanged: (level) => `プログレッシブブラーを「${level}」に設定しました`
+      },
+      'ko': {
+        defaultPresetName: 'Google 계정',
+        appTitleSuffix: '빠른 허브',
+        loadedPresetBadge: '프리셋 적용됨',
+        itemsCount: (n) => `${n}개`,
+        accountBtnDefault: '계정',
+        slotPrefix: '슬롯',
+        loggedInPill: '로그인됨',
+        signOutBtn: '로그아웃',
+        accountsPageTitle: 'Google 멀티 계정 전환',
+        accountsPageSubtitle: '활성 계정을 선택하면 모든 카드가 로그인 상태를 검증 후 이동합니다',
+        sessionBridgeTitle: 'Google 공식 세션 검증 브리지',
+        sessionBridgeDesc: '이동 전 accounts.google.com을 통해 로그인 상태를 동기화 및 검증합니다',
+        sessionBridgeOnPill: '로그인됨 · 검증 ON',
+        sessionBridgeOffPill: '로그인됨 · 직접',
+        bannerSubOn: '카드를 탭하면 로그인 상태를 확인하고 해당 계정으로 이동합니다',
+        bannerSubOff: '카드를 탭하면 활성 계정 슬롯으로 이동합니다',
+        switchAccountBtn: '전환',
+        savedAccountsTitle: '계정 슬롯 목록',
+        noAccountsEmpty: '등록된 계정이 없습니다. 아래에서 이름과 슬롯 번호를 추가하세요.',
+        activeSlotBadge: '활성',
+        addAccountTitle: 'Google 계정 슬롯 추가',
+        accountAliasLabel: '표시 이름 (로그인 상태에 표시)',
+        accountAliasPlaceholder: '예: 메인 계정 / 업무용',
+        accountIdentifierLabel: '계정 슬롯 / authuser 번호',
+        accountIdentifierPlaceholder: '예: 0 또는 1',
+        browserLoginHelperLink: '브라우저에서 새 Google 계정 로그인 ↗',
+        addAccountSubmitBtn: '추가 및 활성화',
+        signOutConfirmTitle: '현재 로그인 해제',
+        signOutConfirmDesc: '현재 로그인 상태를 해제하시겠습니까? (저장된 슬롯은 유지됩니다)',
+        signOutConfirmBtn: '로그아웃 확인',
+        toastSignedOut: '현재 계정 로그인이 해제되었습니다',
+        toastAccountActivated: (name) => `"${name}" 계정으로 전환되었습니다`,
+        toastAccountAdded: (name) => `"${name}" 추가 및 활성화 완료`,
+        toastAccountRemoved: '계정 슬롯이 삭제되었습니다',
+        toastBridgeToggled: (on) => on ? '세션 검증 브리지가 활성화되었습니다' : '직접 이동 모드로 전환되었습니다',
+        navHome: '홈',
+        navPreset: '가져오기/내보내기',
+        navAdd: '추가',
+        backHome: '홈으로',
+        cancel: '취소',
+        delete: '삭제',
+        saveChanges: '저장',
+        homeEmptyTitle: '바로가기가 없습니다',
+        homeEmptyDesc: '하단 "추가"를 누르거나 "가져오기/내보내기"에서 .zco 프리셋을 불러오세요',
+        presetPageTitle: '프리셋 및 데이터 관리',
+        presetPageSubtitle: '모든 링크를 .zco 파일로 묶어 내보내거나 불러옵니다',
+        importCardTitle: '.zco 프리셋 가져오기',
+        importCardDesc: '.zco 파일을 JS 객체로 읽어 프리셋 이름과 모든 링크를 불러옵니다',
+        dropZoneTitle: '클릭하여 .zco 파일 선택',
+        dropZoneDesc: '드래그 앤 드롭 지원 · JS 프리셋 구조 자동 인식',
+        exportCardTitle: '.zco 프리셋 내보내기',
+        exportCardDesc: '현재 모든 웹페이지를 하나의 프리셋 파일로 저장합니다',
+        presetNameLabel: '프리셋 이름',
+        presetNamePlaceholder: '예: Google 계정 바로가기',
+        exportCountText: (n) => `현재 <strong class="font-mono text-gray-900 dark:text-white">${n}</strong>개의 링크 포함`,
+        exportBtn: '.zco 내보내기',
+        resetCardTitle: '기본 목록으로 복원',
+        resetCardDesc: '초기 9개의 Google 계정 설정 링크로 초기화합니다',
+        resetBtn: '기본값 복원',
+        searchPlaceholder: '이름 또는 URL 키워드 검색...',
+        searchAllHint: (n) => `전체 바로가기 (${n})`,
+        searchFoundHint: (n) => `${n}개 일치`,
+        searchCardTip: '카드 클릭 시 이동 · 연필 클릭 시 바로 편집',
+        searchEmptyTitle: '일치하는 바로가기가 없습니다',
+        searchEmptyDesc: '다른 검색어를 입력하거나 새로 추가하세요',
+        clearSearchWord: '검색어 지우기',
+        settingsTitle: '설정',
+        settingsSubtitle: '표시 언어, 화면 테마 및 점진적 블러를 변경합니다',
+        themeTitle: '화면 테마',
+        themeDesc: '라이트, 다크 또는 시스템 설정에 맞춤',
+        themeLight: '라이트',
+        themeDark: '다크',
+        themeSystem: '시스템',
+        blurTitle: '점진적 블러',
+        blurDesc: 'Y축 위로 갈수록 블러 커널 크기가 점진적으로 증가합니다',
+        blurOff: '끄기',
+        blurSoft: '약하게',
+        blurMedium: '표준',
+        blurStrong: '강하게',
+        langTitle: '표시 언어',
+        langDesc: '중국어, 영어, 일본어, 한국어 즉시 전환',
+        langDragBadge: '길게 눌러 정렬',
+        editModalTitle: '바로가기 편집',
+        editModalSubtitle: '표시 이름 또는 이동할 URL 수정',
+        addModalTitle: '새 바로가기 추가',
+        addModalSubtitle: '사용자 지정 Google 계정 또는 설정 링크 추가',
+        fieldName: '이름',
+        fieldNamePlaceholder: '예: 비밀번호 변경',
+        fieldUrl: '대상 링크 (URL)',
+        fieldUrlPlaceholder: '전체 URL 붙여넣기 (예: https://myaccount.google.com/...)',
+        urlInvalid: '유효한 URL을 입력하세요',
+        fieldIcon: '아이콘 스타일',
+        editCardAria: (name) => `${name} 편집`,
+        importModalTitle: '.zco 프리셋 가져오기',
+        importModalSubtitle: 'JS 프리셋 객체로 읽었습니다. 가져오기 방식을 선택하세요:',
+        importCountLabel: '포함된 링크 수',
+        importPreviewTitle: '미리보기:',
+        importMerge: '추가 병합',
+        importReplace: '전체 덮어쓰기',
+        deleteConfirmTitle: '바로가기 삭제',
+        deleteConfirmDesc: (name) => `"${name}" 항목을 삭제하시겠습니까? 삭제 후 복구할 수 없습니다.`,
+        deleteConfirmBtn: '삭제 확인',
+        resetConfirmTitle: '기본 목록으로 초기화',
+        resetConfirmDesc: '초기 9개의 Google 계정 링크로 복원하고 사용자 수정 사항을 지웁니다.',
+        resetConfirmBtn: '초기화 확인',
+        toastUpdated: '바로가기가 업데이트되었습니다',
+        toastAdded: '새 바로가기가 추가되었습니다',
+        toastDeleted: '바로가기가 삭제되었습니다',
+        toastReset: '기본 목록으로 복원되었습니다',
+        toastImportedReplace: (name, n) => `프리셋 "${name}" 가져오기 완료 (${n}개)`,
+        toastImportedMerge: (name, n) => `프리셋 "${name}" 병합 완료 (+${n}개)`,
+        toastExported: (name) => `"${name}.zco" 내보내기 완료`,
+        toastEmptyExport: '목록이 비어 있어 내보낼 수 없습니다',
+        toastImportError: '가져오기 실패: .zco 파일 형식을 확인하세요',
+        toastReadError: '파일을 읽지 못했습니다',
+        toastStorageError: '로컬 저장 공간이 부족합니다',
+        toastLangChanged: '언어가 한국어로 변경되었습니다',
+        toastLangOrderSaved: '언어 순서가 저장되었습니다',
+        toastThemeChanged: (mode) => `테마가 ${mode} 모드로 변경되었습니다`,
+        toastBlurChanged: (level) => `점진적 블러가 '${level}'(으)로 설정되었습니다`
+      }
+    };
+
+    const ALL_DEFAULT_PRESET_NAMES = Object.values(I18N).map(d => d.defaultPresetName);
+
+    const LANG_ITEMS_META = {
+      'zh-CN': { nativeLabel: '简体中文', subLabel: '中文' },
+      'en': { nativeLabel: 'English', subLabel: '英文' },
+      'ja': { nativeLabel: '日本語', subLabel: '日语' },
+      'ko': { nativeLabel: '한국어', subLabel: '韩语' }
+    };
+    const DEFAULT_LANG_ORDER = ['zh-CN', 'en', 'ja', 'ko'];
+
+    const ICONS = {
+      globe: `<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`,
+      mapPin: `<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>`,
+      user: `<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
+      languages: `<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>`,
+      devices: `<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>`,
+      key: `<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>`,
+      mail: `<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>`,
+      phone: `<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>`,
+      shield: `<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`,
+      link: `<svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`
+    };
+
+    const CHECK_ICON_SVG = `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+    const GRIP_ICON_SVG = `<svg class="w-3.5 h-3.5 opacity-45" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>`;
+
+    const DEFAULT_SHORTCUTS = [
+      { id: 'google-1', name: '确认账号当前的国家或地区', url: 'https://policies.google.com/terms', icon: 'globe' },
+      { id: 'google-2', name: '修改账号当前的国家或地区', url: 'https://policies.google.com/country-association-form', icon: 'mapPin' },
+      { id: 'google-3', name: '谷歌个人首页', url: 'https://accounts.google.com/signin', icon: 'user' },
+      { id: 'google-4', name: '语言设置', url: 'https://myaccount.google.com/language', icon: 'languages' },
+      { id: 'google-5', name: '设备管理', url: 'https://myaccount.google.com/device-activity', icon: 'devices' },
+      { id: 'google-6', name: '更改密码', url: 'https://myaccount.google.com/signinoptions/password', icon: 'key' },
+      { id: 'google-7', name: '更改辅助邮箱', url: 'https://myaccount.google.com/security', icon: 'mail' },
+      { id: 'google-8', name: '更改手机号', url: 'https://myaccount.google.com/signinoptions/rescuephone', icon: 'phone' },
+      { id: 'google-9', name: '身份验证器', url: 'https://myaccount.google.com/two-step-verification/authenticator', icon: 'shield' }
+    ];
+
+    const STORAGE_KEY = 'untitled_google_shortcuts_v1';
+    const PRESET_NAME_STORAGE_KEY = 'untitled_google_preset_name_v1';
+    const CUSTOM_PRESET_FLAG_KEY = 'untitled_google_is_custom_preset_v1';
+    const LANG_STORAGE_KEY = 'untitled_google_lang_v1';
+    const LANG_ORDER_STORAGE_KEY = 'untitled_google_lang_order_v2';
+    const THEME_STORAGE_KEY = 'untitled_google_theme_v1';
+    const BLUR_STORAGE_KEY = 'untitled_google_progressive_blur_v1';
+    const ACCOUNTS_STORAGE_KEY = 'untitled_google_accounts_v2';
+    const ACTIVE_ACCOUNT_ID_KEY = 'untitled_google_active_account_id_v2';
+    const SESSION_BRIDGE_KEY = 'untitled_google_session_bridge_v2';
+
+    // 应用状态
+    let shortcuts = [];
+    let currentLang = 'zh-CN';
+    let langOrder = [...DEFAULT_LANG_ORDER];
+    let currentTheme = 'light';
+    let currentBlurLevel = 'medium';
+    let currentPresetName = I18N['zh-CN'].defaultPresetName;
+    let isCustomPreset = false;
+
+    // 多账号槽位状态
+    let accountSlots = [];
+    let activeAccountId = '';
+    let useSessionBridge = true;
+
+    let activeView = 'home';
+    let searchQuery = '';
+    let selectedIconKey = 'link';
+    let pendingConfirmCallback = null;
+    let pendingImportData = null;
+
+    function t(key, ...args) {
+      const dict = I18N[currentLang] || I18N['zh-CN'];
+      const val = dict[key] !== undefined ? dict[key] : I18N['zh-CN'][key];
+      return typeof val === 'function' ? val(...args) : val;
+    }
+
+    function safeStorageSet(key, value) {
+      try {
+        localStorage.setItem(key, value);
+        return true;
+      } catch (err) {
+        console.error('写入本地存储失败:', err);
+        showToast(t('toastStorageError'), 'error');
+        return false;
+      }
+    }
+
+    // DOM 引用
+    const progressiveBlurOverlay = document.getElementById('progressiveBlurOverlay');
+    const headerTitle = document.getElementById('headerTitle');
+    const presetBadge = document.getElementById('presetBadge');
+    const headerCountLabel = document.getElementById('headerCountLabel');
+    const headerAccountBtn = document.getElementById('headerAccountBtn');
+    const headerAccountDefaultIcon = document.getElementById('headerAccountDefaultIcon');
+    const headerAvatarWrap = document.getElementById('headerAvatarWrap');
+    const headerAvatarInner = document.getElementById('headerAvatarInner');
+    const headerAccountLabel = document.getElementById('headerAccountLabel');
+    const headerMenuBtn = document.getElementById('headerMenuBtn');
+    const dockAddBtn = document.getElementById('dockAddBtn');
+    const dockSearchBtn = document.getElementById('dockSearchBtn');
+    const zcoFileInput = document.getElementById('zcoFileInput');
+    const langOptionsGrid = document.getElementById('langOptionsGrid');
+
+    // 首页激活账号横幅元素
+    const activeAccountBanner = document.getElementById('activeAccountBanner');
+    const bannerAvatarInner = document.getElementById('bannerAvatarInner');
+    const bannerAccountName = document.getElementById('bannerAccountName');
+    const bannerAuthuserTag = document.getElementById('bannerAuthuserTag');
+    const bannerAccountSub = document.getElementById('bannerAccountSub');
+    const bannerSwitchAccountBtn = document.getElementById('bannerSwitchAccountBtn');
+
+    // 多账号管理子页面元素
+    const viewAccounts = document.getElementById('viewAccounts');
+    const toggleSessionBridgeBtn = document.getElementById('toggleSessionBridgeBtn');
+    const sessionBridgeKnob = document.getElementById('sessionBridgeKnob');
+    const signOutAccountBtn = document.getElementById('signOutAccountBtn');
+    const accountsListContainer = document.getElementById('accountsListContainer');
+    const addAccountForm = document.getElementById('addAccountForm');
+    const newAccountIdentifierInput = document.getElementById('newAccountIdentifierInput');
+    const newAccountLabelInput = document.getElementById('newAccountLabelInput');
+
+    // 其他子页面容器
+    const viewHome = document.getElementById('viewHome');
+    const viewPreset = document.getElementById('viewPreset');
+    const viewSearch = document.getElementById('viewSearch');
+    const viewSettings = document.getElementById('viewSettings');
+
+    // 首页子页面元素
+    const cardsGrid = document.getElementById('cardsGrid');
+    const homeEmptyState = document.getElementById('homeEmptyState');
+
+    // 预设子页面元素
+    const zcoDropZone = document.getElementById('zcoDropZone');
+    const subpageExportForm = document.getElementById('subpageExportForm');
+    const subpagePresetNameInput = document.getElementById('subpagePresetNameInput');
+    const subpageExportCountLabel = document.getElementById('subpageExportCountLabel');
+    const resetDefaultsBtn = document.getElementById('resetDefaultsBtn');
+
+    // 搜索子页面元素
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    const searchResultHint = document.getElementById('searchResultHint');
+    const searchCardsGrid = document.getElementById('searchCardsGrid');
+    const searchEmptyState = document.getElementById('searchEmptyState');
+    const emptyResetSearchBtn = document.getElementById('emptyResetSearchBtn');
+
+    // 编辑模态框元素
+    const editModal = document.getElementById('editModal');
+    const editModalBackdrop = document.getElementById('editModalBackdrop');
+    const closeEditModalBtn = document.getElementById('closeEditModalBtn');
+    const cancelEditBtn = document.getElementById('cancelEditBtn');
+    const deleteCardBtn = document.getElementById('deleteCardBtn');
+    const shortcutForm = document.getElementById('shortcutForm');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalSubtitle = document.getElementById('modalSubtitle');
+    const cardIdInput = document.getElementById('cardIdInput');
+    const cardNameInput = document.getElementById('cardNameInput');
+    const cardUrlInput = document.getElementById('cardUrlInput');
+    const urlErrorText = document.getElementById('urlErrorText');
+    const iconPickerGrid = document.getElementById('iconPickerGrid');
+
+    // 导入确认模态框元素
+    const importModal = document.getElementById('importModal');
+    const importModalBackdrop = document.getElementById('importModalBackdrop');
+    const closeImportModalBtn = document.getElementById('closeImportModalBtn');
+    const cancelImportBtn = document.getElementById('cancelImportBtn');
+    const importPresetNameText = document.getElementById('importPresetNameText');
+    const importItemCountText = document.getElementById('importItemCountText');
+    const importPreviewList = document.getElementById('importPreviewList');
+    const importMergeBtn = document.getElementById('importMergeBtn');
+    const importReplaceBtn = document.getElementById('importReplaceBtn');
+
+    // 通用确认模态框元素
+    const confirmModal = document.getElementById('confirmModal');
+    const confirmModalBackdrop = document.getElementById('confirmModalBackdrop');
+    const confirmTitle = document.getElementById('confirmTitle');
+    const confirmDescription = document.getElementById('confirmDescription');
+    const confirmCancelBtn = document.getElementById('confirmCancelBtn');
+    const confirmProceedBtn = document.getElementById('confirmProceedBtn');
+
+    /**
+     * 规范化显示名称（不直接暴露完整邮箱地址）
+     */
+    function deriveDisplayName(rawName, rawIdentifier) {
+      const explicit = (rawName || '').trim();
+      if (explicit && !explicit.includes('@')) return explicit;
+
+      const source = explicit || (rawIdentifier || '').trim();
+      if (!source) return t('defaultPresetName');
+      if (source.includes('@')) {
+        const prefix = source.split('@')[0].trim();
+        return prefix || t('defaultPresetName');
+      }
+      if (/^\d+$/.test(source)) {
+        return `${t('accountBtnDefault')} #${source}`;
+      }
+      return source;
+    }
+
+    function getActiveAccount() {
+      if (!activeAccountId) return null;
+      return accountSlots.find(acc => acc.id === activeAccountId) || null;
+    }
+
+    function getAvatarInnerHtml(acc) {
+      const nameText = deriveDisplayName(acc && acc.displayName, acc && acc.identifier);
+      const initial = nameText && !/^[A-Za-z0-9_]+ #\d+$/.test(nameText)
+        ? Array.from(nameText)[0].toUpperCase()
+        : 'G';
+      const customAvatar = ((acc && acc.avatarUrl) || '').trim();
+
+      if (customAvatar && /^https?:\/\//i.test(customAvatar)) {
+        return `<img src="${escapeHtml(customAvatar)}" alt="${escapeHtml(initial)}" class="w-full h-full object-cover" onerror="this.parentElement.textContent='${escapeHtml(initial)}'" />`;
+      }
+      return escapeHtml(initial);
+    }
+
+    function renderGoogleAvatar(containerEl, acc) {
+      if (!containerEl) return;
+      containerEl.innerHTML = getAvatarInnerHtml(acc);
+    }
+
+    /**
+     * 构造带多账号 authuser 与官方会话校验跳板（passive=true）的目标 URL
+     */
+    function resolveTargetNavigationUrl(rawUrl) {
+      const activeAcc = getActiveAccount();
+      let targetUrl = rawUrl;
+
+      if (activeAcc && /^https?:\/\/accounts\.google\.com\/signin/i.test(targetUrl)) {
+        targetUrl = 'https://myaccount.google.com/';
+      }
+
+      try {
+        const parsed = new URL(targetUrl);
+        const isGoogleDomain = /(^|\.)(google\.com|g\.co)$/i.test(parsed.hostname);
+        if (!isGoogleDomain) return targetUrl;
+
+        if (activeAcc && activeAcc.identifier && !parsed.searchParams.has('authuser')) {
+          parsed.searchParams.set('authuser', activeAcc.identifier);
+        }
+
+        const finalDestination = parsed.toString();
+
+        if (useSessionBridge && parsed.hostname !== 'accounts.google.com') {
+          const bridge = new URL('https://accounts.google.com/ServiceLogin');
+          bridge.searchParams.set('passive', 'true');
+          bridge.searchParams.set('continue', finalDestination);
+          if (activeAcc && activeAcc.identifier) {
+            if (activeAcc.identifier.includes('@')) {
+              bridge.searchParams.set('Email', activeAcc.identifier);
+            } else {
+              bridge.searchParams.set('authuser', activeAcc.identifier);
+            }
+          }
+          return bridge.toString();
+        }
+
+        return finalDestination;
+      } catch (_) {
+        return targetUrl;
+      }
+    }
+
+    function saveAccountsState() {
+      safeStorageSet(ACCOUNTS_STORAGE_KEY, JSON.stringify(accountSlots));
+      safeStorageSet(ACTIVE_ACCOUNT_ID_KEY, activeAccountId);
+      safeStorageSet(SESSION_BRIDGE_KEY, useSessionBridge ? '1' : '0');
+    }
+
+    function activateAccountSlot(identifier, rawDisplayName = '', avatarUrl = '', showToastMsg = true) {
+      const cleanId = (identifier || '').trim() || '0';
+      const cleanAvatar = (avatarUrl || '').trim();
+      const resolvedName = deriveDisplayName(rawDisplayName, cleanId);
+
+      const existing = accountSlots.find(a => a.identifier.toLowerCase() === cleanId.toLowerCase());
+      if (existing) {
+        if (rawDisplayName && rawDisplayName.trim()) {
+          existing.displayName = deriveDisplayName(rawDisplayName, cleanId);
+        } else if (!existing.displayName) {
+          existing.displayName = resolvedName;
+        }
+        if (cleanAvatar) existing.avatarUrl = cleanAvatar;
+        activeAccountId = existing.id;
+      } else {
+        const newSlot = {
+          id: 'acc-' + Date.now(),
+          displayName: resolvedName,
+          identifier: cleanId,
+          avatarUrl: cleanAvatar
+        };
+        accountSlots.push(newSlot);
+        activeAccountId = newSlot.id;
+      }
+
+      saveAccountsState();
+      updateAccountsUI();
+      refreshCurrentCards();
+
+      if (showToastMsg) {
+        showToast(t('toastAccountAdded', resolvedName));
+      }
+    }
+
+    function signOutCurrentAccount() {
+      activeAccountId = '';
+      saveAccountsState();
+      updateAccountsUI();
+      refreshCurrentCards();
+      showToast(t('toastSignedOut'));
+    }
+
+    function consumeSyncQueryCallback() {
+      try {
+        const urlObj = new URL(window.location.href);
+        const syncName = (urlObj.searchParams.get('sync_name') || '').trim();
+        const syncEmail = (urlObj.searchParams.get('sync_email') || '').trim();
+        const syncSlot = (urlObj.searchParams.get('sync_slot') || '').trim();
+        const syncAvatar = (urlObj.searchParams.get('sync_avatar') || '').trim();
+
+        if (!syncName && !syncEmail && !syncSlot) return;
+
+        const slotId = syncSlot || syncEmail || '0';
+        const autoName = deriveDisplayName(syncName, syncEmail || slotId);
+        activateAccountSlot(slotId, autoName, syncAvatar, true);
+
+        urlObj.searchParams.delete('sync_name');
+        urlObj.searchParams.delete('sync_email');
+        urlObj.searchParams.delete('sync_slot');
+        urlObj.searchParams.delete('sync_avatar');
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState({}, document.title, urlObj.toString());
+        }
+      } catch (_) {}
+    }
+
+    function updateAccountsUI() {
+      const activeAcc = getActiveAccount();
+      newAccountIdentifierInput.placeholder = t('accountIdentifierPlaceholder');
+      newAccountLabelInput.placeholder = t('accountAliasPlaceholder');
+      signOutAccountBtn.classList.toggle('hidden', !activeAcc);
+
+      if (activeAcc) {
+        headerAccountDefaultIcon.classList.add('hidden');
+        headerAvatarWrap.classList.remove('hidden');
+        renderGoogleAvatar(headerAvatarInner, activeAcc);
+        headerAccountLabel.textContent = deriveDisplayName(activeAcc.displayName, activeAcc.identifier);
+      } else {
+        headerAccountDefaultIcon.classList.remove('hidden');
+        headerAvatarWrap.classList.add('hidden');
+        headerAccountLabel.textContent = t('accountBtnDefault');
+      }
+
+      if (activeAcc) {
+        activeAccountBanner.classList.remove('hidden');
+        renderGoogleAvatar(bannerAvatarInner, activeAcc);
+        bannerAccountName.textContent = deriveDisplayName(activeAcc.displayName, activeAcc.identifier);
+        bannerAuthuserTag.textContent = useSessionBridge ? t('sessionBridgeOnPill') : t('sessionBridgeOffPill');
+        bannerAccountSub.textContent = useSessionBridge ? t('bannerSubOn') : t('bannerSubOff');
+      } else {
+        activeAccountBanner.classList.add('hidden');
+      }
+
+      toggleSessionBridgeBtn.setAttribute('aria-checked', String(useSessionBridge));
+      if (useSessionBridge) {
+        toggleSessionBridgeBtn.classList.remove('bg-gray-200', 'dark:bg-gray-700');
+        toggleSessionBridgeBtn.classList.add('bg-gray-900', 'dark:bg-white');
+        sessionBridgeKnob.classList.add('translate-x-5');
+        sessionBridgeKnob.classList.remove('translate-x-0');
+      } else {
+        toggleSessionBridgeBtn.classList.add('bg-gray-200', 'dark:bg-gray-700');
+        toggleSessionBridgeBtn.classList.remove('bg-gray-900', 'dark:bg-white');
+        sessionBridgeKnob.classList.remove('translate-x-5');
+        sessionBridgeKnob.classList.add('translate-x-0');
+      }
+
+      if (accountSlots.length === 0) {
+        accountsListContainer.innerHTML = `
+          <div class="rounded-xl border border-dashed border-gray-200 dark:border-gray-800 bg-gray-25 dark:bg-gray-950/50 py-6 px-4 text-center">
+            <p class="text-xs text-gray-500 dark:text-gray-400">${escapeHtml(t('noAccountsEmpty'))}</p>
+          </div>
+        `;
+        return;
+      }
+
+      const slotPrefixText = escapeHtml(t('slotPrefix'));
+      const activeBadgeText = escapeHtml(t('activeSlotBadge'));
+
+      accountsListContainer.innerHTML = accountSlots.map(acc => {
+        const isCurrent = acc.id === activeAccountId;
+        const safeId = escapeHtml(acc.id);
+        const safeName = escapeHtml(deriveDisplayName(acc.displayName, acc.identifier));
+        const safeSlot = escapeHtml(acc.identifier);
+        const avatarHtml = getAvatarInnerHtml(acc);
+
+        return `
+          <div
+            data-select-account-id="${safeId}"
+            role="button"
+            tabindex="0"
+            class="account-slot-card flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border transition-colors cursor-pointer ${
+              isCurrent
+                ? 'border-gray-900 dark:border-white bg-gray-50 dark:bg-gray-800/80'
+                : 'border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950 hover:bg-gray-50 dark:hover:bg-gray-800/50'
+            }"
+          >
+            <div class="flex items-center gap-3 min-w-0 pointer-events-none">
+              <div class="relative w-8 h-8 rounded-full google-avatar-ring shrink-0">
+                <div class="w-full h-full rounded-full bg-brand-600 text-white text-xs font-semibold flex items-center justify-center overflow-hidden">${avatarHtml}</div>
+                ${isCurrent ? '<span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-gray-900"></span>' : ''}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <p class="text-xs sm:text-sm font-medium text-gray-900 dark:text-white truncate">${safeName}</p>
+                  ${isCurrent ? `<span class="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">${activeBadgeText}</span>` : ''}
+                </div>
+                <p class="text-[11px] font-mono text-gray-500 dark:text-gray-400 truncate">${slotPrefixText} #${safeSlot}</p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              data-remove-account-id="${safeId}"
+              class="remove-account-btn shrink-0 p-1.5 rounded-lg text-gray-400 hover:text-error-600 hover:bg-error-50 dark:hover:bg-error-600/20 transition-colors cursor-pointer"
+            >
+              <svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /**
+     * 渲染 4 张固定高度语言卡片
+     */
+    function buildLangCardInnerHtml(code, isSelected) {
+      const meta = LANG_ITEMS_META[code];
+      return `
+        <div class="flex items-center gap-2.5 pointer-events-none min-w-0">
+          <span class="shrink-0">${GRIP_ICON_SVG}</span>
+          <div class="min-w-0">
+            <p class="text-sm font-medium leading-tight truncate">${meta.nativeLabel}</p>
+            <p class="text-[11px] opacity-70 leading-tight mt-0.5 truncate">${meta.subLabel}</p>
+          </div>
+        </div>
+        <span class="lang-check-icon shrink-0 pointer-events-none">${isSelected ? CHECK_ICON_SVG : ''}</span>
+      `;
+    }
+
+    function renderLanguageOptions(placeholderLangCode = null) {
+      langOptionsGrid.innerHTML = langOrder.map(code => {
+        const meta = LANG_ITEMS_META[code];
+        if (!meta) return '';
+        const isSelected = code === currentLang;
+        const isPlaceholder = code === placeholderLangCode;
+
+        const baseClasses = isSelected
+          ? 'border-gray-900 dark:border-white bg-gray-900 dark:bg-white text-white dark:text-gray-900 shadow-xs'
+          : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 text-gray-800 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800';
+
+        return `
+          <button
+            type="button"
+            data-lang-value="${code}"
+            class="lang-option-btn ${isPlaceholder ? 'is-placeholder' : ''} h-[56px] flex items-center justify-between px-3.5 rounded-xl border text-left transition-colors duration-150 cursor-pointer select-none ${baseClasses}"
+          >
+            ${buildLangCardInnerHtml(code, isSelected)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function updateLanguageSelectionInPlace() {
+      langOptionsGrid.querySelectorAll('.lang-option-btn').forEach(btn => {
+        const code = btn.getAttribute('data-lang-value');
+        const isSelected = code === currentLang;
+        const checkContainer = btn.querySelector('.lang-check-icon');
+
+        if (isSelected) {
+          btn.classList.remove('border-gray-200', 'dark:border-gray-700', 'bg-white', 'dark:bg-gray-950', 'text-gray-800', 'dark:text-gray-200', 'hover:bg-gray-50', 'dark:hover:bg-gray-800');
+          btn.classList.add('border-gray-900', 'dark:border-white', 'bg-gray-900', 'dark:bg-white', 'text-white', 'dark:text-gray-900', 'shadow-xs');
+          if (checkContainer) checkContainer.innerHTML = CHECK_ICON_SVG;
+        } else {
+          btn.classList.remove('border-gray-900', 'dark:border-white', 'bg-gray-900', 'dark:bg-white', 'text-white', 'dark:text-gray-900', 'shadow-xs');
+          btn.classList.add('border-gray-200', 'dark:border-gray-700', 'bg-white', 'dark:bg-gray-950', 'text-gray-800', 'dark:text-gray-200', 'hover:bg-gray-50', 'dark:hover:bg-gray-800');
+          if (checkContainer) checkContainer.innerHTML = '';
+        }
+      });
+    }
+
+    /**
+     * 所见即所得（WYSIWYG）置顶悬浮拖拽排序
+     */
+    (function initWysiwygLanguageDragReorder() {
+      const LONG_PRESS_MS = 260;
+      const CANCEL_MOVE_PX = 10;
+
+      let pressTimer = null;
+      let ghostCleanupTimer = null;
+      let draggingCode = null;
+      let ghostEl = null;
+      let grabOffsetX = 0;
+      let grabOffsetY = 0;
+      let startX = 0;
+      let startY = 0;
+      let orderChanged = false;
+      let suppressNextClick = false;
+
+      function clearTimer() {
+        if (pressTimer) {
+          clearTimeout(pressTimer);
+          pressTimer = null;
+        }
+      }
+
+      function clearGhostTimer() {
+        if (ghostCleanupTimer) {
+          clearTimeout(ghostCleanupTimer);
+          ghostCleanupTimer = null;
+        }
+      }
+
+      function removeGhost() {
+        clearGhostTimer();
+        if (ghostEl && ghostEl.parentNode) {
+          ghostEl.parentNode.removeChild(ghostEl);
+        }
+        ghostEl = null;
+      }
+
+      function startWysiwygDrag(code, pointerX, pointerY) {
+        const sourceBtn = langOptionsGrid.querySelector(`[data-lang-value="${code}"]`);
+        if (!sourceBtn) return;
+
+        draggingCode = code;
+        orderChanged = false;
+        suppressNextClick = true;
+
+        const rect = sourceBtn.getBoundingClientRect();
+        grabOffsetX = pointerX - rect.left;
+        grabOffsetY = pointerY - rect.top;
+
+        removeGhost();
+        ghostEl = sourceBtn.cloneNode(true);
+        ghostEl.removeAttribute('data-lang-value');
+        ghostEl.className = `${sourceBtn.className} lang-wysiwyg-ghost`;
+        ghostEl.style.width = `${rect.width}px`;
+        ghostEl.style.height = `${rect.height}px`;
+        ghostEl.style.left = `${rect.left}px`;
+        ghostEl.style.top = `${rect.top}px`;
+        document.body.appendChild(ghostEl);
+
+        sourceBtn.classList.add('is-placeholder');
+
+        if (navigator.vibrate) {
+          try { navigator.vibrate(25); } catch (_) {}
+        }
+      }
+
+      function animateFlipSwap(prevRects) {
+        const buttons = langOptionsGrid.querySelectorAll('.lang-option-btn');
+        buttons.forEach(btn => {
+          const code = btn.getAttribute('data-lang-value');
+          const oldRect = prevRects.get(code);
+          if (!oldRect) return;
+          const newRect = btn.getBoundingClientRect();
+          const dx = oldRect.left - newRect.left;
+          const dy = oldRect.top - newRect.top;
+          if (dx === 0 && dy === 0) return;
+
+          btn.style.transition = 'none';
+          btn.style.transform = `translate(${dx}px, ${dy}px)`;
+          requestAnimationFrame(() => {
+            btn.style.transition = 'transform 180ms cubic-bezier(0.2, 0, 0, 1)';
+            btn.style.transform = '';
+          });
+        });
+      }
+
+      function onPointerMove(pointerX, pointerY, preventDefaultFn) {
+        if (!pressTimer && !draggingCode) return;
+
+        if (!draggingCode) {
+          if (Math.abs(pointerX - startX) > CANCEL_MOVE_PX || Math.abs(pointerY - startY) > CANCEL_MOVE_PX) {
+            clearTimer();
+          }
+          return;
+        }
+
+        if (preventDefaultFn) preventDefaultFn();
+
+        if (ghostEl) {
+          ghostEl.style.left = `${pointerX - grabOffsetX}px`;
+          ghostEl.style.top = `${pointerY - grabOffsetY}px`;
+        }
+
+        const hitEl = document.elementFromPoint(pointerX, pointerY);
+        const targetBtn = hitEl && hitEl.closest('.lang-option-btn');
+        if (!targetBtn) return;
+
+        const targetCode = targetBtn.getAttribute('data-lang-value');
+        if (!targetCode || targetCode === draggingCode) return;
+
+        const fromIdx = langOrder.indexOf(draggingCode);
+        const toIdx = langOrder.indexOf(targetCode);
+        if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return;
+
+        const prevRects = new Map();
+        langOptionsGrid.querySelectorAll('.lang-option-btn').forEach(btn => {
+          prevRects.set(btn.getAttribute('data-lang-value'), btn.getBoundingClientRect());
+        });
+
+        langOrder.splice(fromIdx, 1);
+        langOrder.splice(toIdx, 0, draggingCode);
+        orderChanged = true;
+
+        renderLanguageOptions(draggingCode);
+        animateFlipSwap(prevRects);
+      }
+
+      function endWysiwygDrag() {
+        clearTimer();
+        if (!draggingCode) return;
+
+        const finishedCode = draggingCode;
+        const didReorder = orderChanged;
+        draggingCode = null;
+        orderChanged = false;
+
+        const targetSlot = langOptionsGrid.querySelector(`[data-lang-value="${finishedCode}"]`);
+        if (ghostEl && targetSlot) {
+          const activeGhost = ghostEl;
+          const targetRect = targetSlot.getBoundingClientRect();
+          activeGhost.style.transition = 'left 160ms ease, top 160ms ease, transform 160ms ease, opacity 160ms ease';
+          activeGhost.style.left = `${targetRect.left}px`;
+          activeGhost.style.top = `${targetRect.top}px`;
+          activeGhost.style.transform = 'scale(1)';
+          ghostEl = null;
+          clearGhostTimer();
+          ghostCleanupTimer = setTimeout(() => {
+            if (activeGhost.parentNode) activeGhost.parentNode.removeChild(activeGhost);
+            renderLanguageOptions(null);
+          }, 160);
+        } else {
+          removeGhost();
+          renderLanguageOptions(null);
+        }
+
+        if (didReorder) {
+          safeStorageSet(LANG_ORDER_STORAGE_KEY, JSON.stringify(langOrder));
+          showToast(t('toastLangOrderSaved'));
+        }
+
+        setTimeout(() => { suppressNextClick = false; }, 60);
+      }
+
+      langOptionsGrid.addEventListener('click', (e) => {
+        if (suppressNextClick) {
+          e.stopPropagation();
+          e.preventDefault();
+          suppressNextClick = false;
+          return;
+        }
+        const btn = e.target.closest('.lang-option-btn');
+        if (!btn) return;
+        const langVal = btn.getAttribute('data-lang-value');
+        if (!langVal || langVal === currentLang) return;
+        applyLanguage(langVal, true);
+        showToast(t('toastLangChanged'));
+      }, true);
+
+      langOptionsGrid.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        const btn = e.target.closest('.lang-option-btn');
+        if (!btn) return;
+        const code = btn.getAttribute('data-lang-value');
+        if (!code) return;
+
+        const touch = e.touches[0];
+        startX = touch.clientX;
+        startY = touch.clientY;
+        clearTimer();
+        pressTimer = setTimeout(() => startWysiwygDrag(code, startX, startY), LONG_PRESS_MS);
+      }, { passive: true });
+
+      window.addEventListener('touchmove', (e) => {
+        if (!pressTimer && !draggingCode) return;
+        if (e.touches.length !== 1) return;
+        const touch = e.touches[0];
+        onPointerMove(touch.clientX, touch.clientY, () => e.preventDefault());
+      }, { passive: false });
+
+      window.addEventListener('touchend', endWysiwygDrag);
+      window.addEventListener('touchcancel', endWysiwygDrag);
+
+      langOptionsGrid.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        const btn = e.target.closest('.lang-option-btn');
+        if (!btn) return;
+        const code = btn.getAttribute('data-lang-value');
+        if (!code) return;
+
+        startX = e.clientX;
+        startY = e.clientY;
+        clearTimer();
+        pressTimer = setTimeout(() => startWysiwygDrag(code, startX, startY), LONG_PRESS_MS);
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!pressTimer && !draggingCode) return;
+        onPointerMove(e.clientX, e.clientY, () => e.preventDefault());
+      });
+
+      window.addEventListener('mouseup', endWysiwygDrag);
+    })();
+
+    /**
+     * 渐进式模糊控制
+     */
+    const BLUR_SCALES = {
+      off: 0,
+      soft: 0.65,
+      medium: 1.05,
+      strong: 1.65
+    };
+
+    function applyProgressiveBlur(level, persist = true) {
+      currentBlurLevel = BLUR_SCALES[level] !== undefined ? level : 'medium';
+      if (persist) {
+        safeStorageSet(BLUR_STORAGE_KEY, currentBlurLevel);
+      }
+
+      const scale = BLUR_SCALES[currentBlurLevel];
+      if (scale === 0) {
+        progressiveBlurOverlay.classList.add('hidden');
+      } else {
+        progressiveBlurOverlay.classList.remove('hidden');
+        progressiveBlurOverlay.style.setProperty('--pb-scale', String(scale));
+      }
+
+      document.querySelectorAll('.blur-option-btn').forEach(btn => {
+        const isSelected = btn.getAttribute('data-blur-value') === currentBlurLevel;
+        if (isSelected) {
+          btn.className = 'blur-option-btn py-2 px-2 rounded-xl border border-gray-900 dark:border-white bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-medium shadow-xs transition-all cursor-pointer truncate';
+        } else {
+          btn.className = 'blur-option-btn py-2 px-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 text-xs font-medium transition-all cursor-pointer truncate';
+        }
+      });
+    }
+
+    /**
+     * 主题应用与持久化
+     */
+    const systemDarkMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+    function applyTheme(themeValue, persist = true) {
+      currentTheme = ['light', 'dark', 'system'].includes(themeValue) ? themeValue : 'light';
+      if (persist) {
+        safeStorageSet(THEME_STORAGE_KEY, currentTheme);
+      }
+
+      const shouldUseDark =
+        currentTheme === 'dark' ||
+        (currentTheme === 'system' && systemDarkMediaQuery.matches);
+
+      document.documentElement.classList.toggle('dark', shouldUseDark);
+      updateThemeSelectorUI();
+    }
+
+    function updateThemeSelectorUI() {
+      document.querySelectorAll('.theme-option-btn').forEach(btn => {
+        const isSelected = btn.getAttribute('data-theme-value') === currentTheme;
+        if (isSelected) {
+          btn.className = 'theme-option-btn flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl border border-gray-900 dark:border-white bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-xs font-medium shadow-xs transition-all cursor-pointer';
+        } else {
+          btn.className = 'theme-option-btn flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 text-xs font-medium transition-all cursor-pointer';
+        }
+      });
+    }
+
+    systemDarkMediaQuery.addEventListener('change', () => {
+      if (currentTheme === 'system') {
+        applyTheme('system', false);
+      }
+    });
+
+    /**
+     * 多语言应用与所有视图即时刷新
+     */
+    function applyLanguage(langCode, persist = true) {
+      currentLang = I18N[langCode] ? langCode : 'zh-CN';
+      document.documentElement.lang = currentLang;
+
+      if (persist) {
+        safeStorageSet(LANG_STORAGE_KEY, currentLang);
+      }
+
+      if (!isCustomPreset) {
+        currentPresetName = t('defaultPresetName');
+        if (persist) {
+          safeStorageSet(PRESET_NAME_STORAGE_KEY, currentPresetName);
+        }
+      }
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (key) el.textContent = t(key);
+      });
+
+      document.getElementById('homeEmptyTitle').textContent = t('homeEmptyTitle');
+      document.getElementById('homeEmptyDesc').textContent = t('homeEmptyDesc');
+      document.getElementById('presetPageTitle').textContent = t('presetPageTitle');
+      document.getElementById('presetPageSubtitle').textContent = t('presetPageSubtitle');
+      subpagePresetNameInput.placeholder = t('presetNamePlaceholder');
+      searchInput.placeholder = t('searchPlaceholder');
+      cardNameInput.placeholder = t('fieldNamePlaceholder');
+      cardUrlInput.placeholder = t('fieldUrlPlaceholder');
+      presetBadge.textContent = t('loadedPresetBadge');
+
+      updateHeaderPresetDisplay();
+      updateAccountsUI();
+
+      if (langOptionsGrid.children.length === langOrder.length) {
+        updateLanguageSelectionInPlace();
+      } else {
+        renderLanguageOptions();
+      }
+
+      if (activeView === 'home') {
+        renderHomeCards();
+      } else if (activeView === 'search') {
+        renderSearchCards();
+      } else if (activeView === 'preset') {
+        subpageExportCountLabel.innerHTML = t('exportCountText', shortcuts.length);
+      } else if (activeView === 'accounts') {
+        updateAccountsUI();
+      }
+    }
+
+    /**
+     * 切换子页面视图并同步导航高亮状态
+     */
+    function switchView(targetView) {
+      activeView = targetView;
+
+      viewHome.classList.toggle('hidden', targetView !== 'home');
+      viewPreset.classList.toggle('hidden', targetView !== 'preset');
+      viewSearch.classList.toggle('hidden', targetView !== 'search');
+      viewSettings.classList.toggle('hidden', targetView !== 'settings');
+      viewAccounts.classList.toggle('hidden', targetView !== 'accounts');
+
+      const isAccountsActive = targetView === 'accounts';
+      headerAccountBtn.setAttribute('aria-pressed', String(isAccountsActive));
+      if (isAccountsActive) {
+        headerAccountBtn.classList.remove('bg-white/90', 'dark:bg-gray-900/90', 'text-gray-700', 'dark:text-gray-200', 'border-gray-300/90', 'dark:border-gray-700/90');
+        headerAccountBtn.classList.add('bg-gray-100', 'dark:bg-gray-800', 'text-gray-900', 'dark:text-white', 'border-gray-400', 'dark:border-gray-600');
+        updateAccountsUI();
+      } else {
+        headerAccountBtn.classList.add('bg-white/90', 'dark:bg-gray-900/90', 'text-gray-700', 'dark:text-gray-200', 'border-gray-300/90', 'dark:border-gray-700/90');
+        headerAccountBtn.classList.remove('bg-gray-100', 'dark:bg-gray-800', 'text-gray-900', 'dark:text-white', 'border-gray-400', 'dark:border-gray-600');
+      }
+
+      const isSettingsActive = targetView === 'settings';
+      headerMenuBtn.setAttribute('aria-pressed', String(isSettingsActive));
+      if (isSettingsActive) {
+        headerMenuBtn.classList.remove('bg-white/90', 'dark:bg-gray-900/90', 'text-gray-700', 'dark:text-gray-200', 'border-gray-300/90', 'dark:border-gray-700/90');
+        headerMenuBtn.classList.add('bg-gray-100', 'dark:bg-gray-800', 'text-gray-900', 'dark:text-white', 'border-gray-400', 'dark:border-gray-600');
+      } else {
+        headerMenuBtn.classList.add('bg-white/90', 'dark:bg-gray-900/90', 'text-gray-700', 'dark:text-gray-200', 'border-gray-300/90', 'dark:border-gray-700/90');
+        headerMenuBtn.classList.remove('bg-gray-100', 'dark:bg-gray-800', 'text-gray-900', 'dark:text-white', 'border-gray-400', 'dark:border-gray-600');
+      }
+
+      document.querySelectorAll('.dock-tab').forEach(btn => {
+        const isTarget = btn.getAttribute('data-nav-target') === targetView;
+        if (isTarget) {
+          btn.classList.add('text-gray-900', 'dark:text-white', 'bg-gray-100', 'dark:bg-gray-800');
+          btn.classList.remove('text-gray-500', 'dark:text-gray-400');
+        } else {
+          btn.classList.remove('text-gray-900', 'dark:text-white', 'bg-gray-100', 'dark:bg-gray-800');
+          btn.classList.add('text-gray-500', 'dark:text-gray-400');
+        }
+      });
+
+      const isSearchActive = targetView === 'search';
+      dockSearchBtn.setAttribute('aria-pressed', String(isSearchActive));
+      if (isSearchActive) {
+        dockSearchBtn.classList.remove('bg-white/95', 'dark:bg-gray-900/95', 'text-gray-600', 'dark:text-gray-300', 'border-gray-200', 'dark:border-gray-800');
+        dockSearchBtn.classList.add('bg-gray-100', 'dark:bg-gray-800', 'text-gray-900', 'dark:text-white', 'border-gray-300', 'dark:border-gray-700');
+        renderSearchCards();
+        setTimeout(() => searchInput.focus(), 40);
+      } else {
+        dockSearchBtn.classList.add('bg-white/95', 'dark:bg-gray-900/95', 'text-gray-600', 'dark:text-gray-300', 'border-gray-200', 'dark:border-gray-800');
+        dockSearchBtn.classList.remove('bg-gray-100', 'dark:bg-gray-800', 'text-gray-900', 'dark:text-white', 'border-gray-300', 'dark:border-gray-700');
+      }
+
+      if (targetView === 'preset') {
+        subpagePresetNameInput.value = currentPresetName || t('defaultPresetName');
+        subpageExportCountLabel.innerHTML = t('exportCountText', shortcuts.length);
+      } else if (targetView === 'home') {
+        renderHomeCards();
+      }
+    }
+
+    function updateHeaderPresetDisplay() {
+      const cleanName = (currentPresetName || '').trim() || t('defaultPresetName');
+      headerTitle.textContent = cleanName;
+      headerTitle.title = cleanName;
+      document.title = `${cleanName} - ${t('appTitleSuffix')}`;
+      headerCountLabel.textContent = t('itemsCount', shortcuts.length);
+      subpageExportCountLabel.innerHTML = t('exportCountText', shortcuts.length);
+
+      if (isCustomPreset) {
+        presetBadge.textContent = t('loadedPresetBadge');
+        presetBadge.classList.remove('hidden');
+      } else {
+        presetBadge.classList.add('hidden');
+      }
+    }
+
+    function loadSettingsAndShortcuts() {
+      try {
+        const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+        if (savedTheme) currentTheme = savedTheme;
+
+        const savedBlur = localStorage.getItem(BLUR_STORAGE_KEY);
+        if (savedBlur && BLUR_SCALES[savedBlur] !== undefined) currentBlurLevel = savedBlur;
+
+        const savedLang = localStorage.getItem(LANG_STORAGE_KEY);
+        if (savedLang && I18N[savedLang]) currentLang = savedLang;
+
+        const savedBridge = localStorage.getItem(SESSION_BRIDGE_KEY);
+        if (savedBridge !== null) useSessionBridge = savedBridge === '1';
+
+        const savedAccountsRaw = localStorage.getItem(ACCOUNTS_STORAGE_KEY);
+        if (savedAccountsRaw) {
+          const parsedAccounts = JSON.parse(savedAccountsRaw);
+          if (Array.isArray(parsedAccounts)) {
+            accountSlots = parsedAccounts.map(item => ({
+              ...item,
+              displayName: deriveDisplayName(item.displayName || item.label, item.identifier)
+            }));
+          }
+        }
+
+        const savedActiveId = localStorage.getItem(ACTIVE_ACCOUNT_ID_KEY);
+        if (savedActiveId && accountSlots.some(a => a.id === savedActiveId)) {
+          activeAccountId = savedActiveId;
+        }
+
+        const savedOrderRaw = localStorage.getItem(LANG_ORDER_STORAGE_KEY);
+        if (savedOrderRaw) {
+          const parsedOrder = JSON.parse(savedOrderRaw);
+          if (Array.isArray(parsedOrder) && parsedOrder.length === DEFAULT_LANG_ORDER.length && DEFAULT_LANG_ORDER.every(k => parsedOrder.includes(k))) {
+            langOrder = parsedOrder;
+          }
+        }
+
+        const savedPresetName = localStorage.getItem(PRESET_NAME_STORAGE_KEY);
+        const savedCustomFlag = localStorage.getItem(CUSTOM_PRESET_FLAG_KEY);
+        if (savedPresetName && savedPresetName.trim()) {
+          currentPresetName = savedPresetName.trim();
+          isCustomPreset = savedCustomFlag === '1' || !ALL_DEFAULT_PRESET_NAMES.includes(currentPresetName);
+        } else {
+          currentPresetName = I18N[currentLang].defaultPresetName;
+          isCustomPreset = false;
+        }
+
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            shortcuts = parsed;
+            applyTheme(currentTheme, false);
+            applyProgressiveBlur(currentBlurLevel, false);
+            renderLanguageOptions();
+            applyLanguage(currentLang, false);
+            consumeSyncQueryCallback();
+            return;
+          }
+        }
+      } catch (err) {
+        console.error('读取本地存储失败:', err);
+      }
+
+      shortcuts = JSON.parse(JSON.stringify(DEFAULT_SHORTCUTS));
+      currentPresetName = I18N[currentLang].defaultPresetName;
+      isCustomPreset = false;
+      applyTheme(currentTheme, false);
+      applyProgressiveBlur(currentBlurLevel, false);
+      renderLanguageOptions();
+      applyLanguage(currentLang, false);
+      saveShortcuts();
+      consumeSyncQueryCallback();
+    }
+
+    function saveShortcuts() {
+      const ok1 = safeStorageSet(STORAGE_KEY, JSON.stringify(shortcuts));
+      const ok2 = safeStorageSet(PRESET_NAME_STORAGE_KEY, currentPresetName);
+      const ok3 = safeStorageSet(CUSTOM_PRESET_FLAG_KEY, isCustomPreset ? '1' : '0');
+      updateHeaderPresetDisplay();
+      return ok1 && ok2 && ok3;
+    }
+
+    function formatDisplayUrl(url) {
+      return url.replace(/^https?:\/\//i, '');
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function normalizeHttpUrl(rawUrl) {
+      let candidate = String(rawUrl || '').trim();
+      if (!candidate) return null;
+
+      if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(candidate)) {
+        if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(candidate)) {
+          return null;
+        }
+        candidate = 'https://' + candidate;
+      }
+
+      try {
+        const parsed = new URL(candidate);
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+          return null;
+        }
+        return parsed.toString();
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function buildCardHtml(item) {
+      const iconSvg = ICONS[item.icon] || ICONS.link;
+      const activeAcc = getActiveAccount();
+      let previewUrl = item.url;
+      if (activeAcc && /^https?:\/\/accounts\.google\.com\/signin/i.test(previewUrl)) {
+        previewUrl = 'https://myaccount.google.com/';
+      }
+      try {
+        const u = new URL(previewUrl);
+        if (activeAcc && activeAcc.identifier && /(^|\.)(google\.com|g\.co)$/i.test(u.hostname)) {
+          u.searchParams.set('authuser', activeAcc.identifier);
+          previewUrl = u.toString();
+        }
+      } catch (_) {}
+
+      const displayUrl = escapeHtml(formatDisplayUrl(previewUrl));
+      const resolvedFullUrl = escapeHtml(resolveTargetNavigationUrl(item.url));
+      const safeName = escapeHtml(item.name);
+      const safeUrl = escapeHtml(item.url);
+      const safeId = escapeHtml(item.id);
+      const editTitle = escapeHtml(t('editModalTitle'));
+      const editAria = escapeHtml(t('editCardAria', item.name));
+
+      return `
+        <div
+          data-id="${safeId}"
+          data-url="${safeUrl}"
+          role="button"
+          tabindex="0"
+          class="shortcut-card group flex items-center gap-3 px-3.5 py-3 rounded-[10px] border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800/80 hover:border-gray-300 dark:hover:border-gray-700 transition-colors duration-150 cursor-pointer focus:outline-none focus:shadow-focus-gray select-none"
+        >
+          <div class="text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-white transition-colors shrink-0 flex items-center justify-center pointer-events-none">
+            ${iconSvg}
+          </div>
+
+          <div class="flex-1 min-w-0 pointer-events-none">
+            <h3 class="text-[14px] font-medium text-gray-900 dark:text-gray-100 leading-snug truncate">
+              ${safeName}
+            </h3>
+            <p class="text-[12px] font-mono text-gray-500 dark:text-gray-400 leading-tight mt-0.5 truncate" title="${resolvedFullUrl}">
+              ${displayUrl}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            data-edit-id="${safeId}"
+            title="${editTitle}"
+            aria-label="${editAria}"
+            class="edit-card-btn shrink-0 w-8 h-8 inline-flex items-center justify-center rounded-lg text-gray-400 dark:text-gray-500 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 active:bg-gray-200/70 transition-colors cursor-pointer"
+          >
+            <svg class="w-[15px] h-[15px] pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+            </svg>
+          </button>
+        </div>
+      `;
+    }
+
+    function renderHomeCards() {
+      if (shortcuts.length === 0) {
+        cardsGrid.innerHTML = '';
+        cardsGrid.classList.add('hidden');
+        homeEmptyState.classList.remove('hidden');
+        homeEmptyState.classList.add('flex');
+        return;
+      }
+
+      homeEmptyState.classList.add('hidden');
+      homeEmptyState.classList.remove('flex');
+      cardsGrid.classList.remove('hidden');
+      cardsGrid.innerHTML = shortcuts.map(buildCardHtml).join('');
+    }
+
+    function renderSearchCards() {
+      const keyword = searchQuery.trim().toLowerCase();
+      clearSearchBtn.classList.toggle('hidden', !keyword);
+
+      const filtered = shortcuts.filter(item => {
+        if (!keyword) return true;
+        return (
+          item.name.toLowerCase().includes(keyword) ||
+          item.url.toLowerCase().includes(keyword)
+        );
+      });
+
+      searchResultHint.textContent = keyword
+        ? t('searchFoundHint', filtered.length)
+        : t('searchAllHint', shortcuts.length);
+
+      if (filtered.length === 0) {
+        searchCardsGrid.innerHTML = '';
+        searchCardsGrid.classList.add('hidden');
+        searchEmptyState.classList.remove('hidden');
+        searchEmptyState.classList.add('flex');
+        return;
+      }
+
+      searchEmptyState.classList.add('hidden');
+      searchEmptyState.classList.remove('flex');
+      searchCardsGrid.classList.remove('hidden');
+      searchCardsGrid.innerHTML = filtered.map(buildCardHtml).join('');
+    }
+
+    function refreshCurrentCards() {
+      renderHomeCards();
+      if (activeView === 'search') {
+        renderSearchCards();
+      }
+    }
+
+    /**
+     * 安全解析 .zco 预设（优先严格 JSON，其次仅清洗导出包装后走 JSON.parse，杜绝任意代码执行）
+     */
+    function trySafeJsonParse(rawCandidate) {
+      try {
+        return JSON.parse(rawCandidate);
+      } catch (_) {
+        const stripped = rawCandidate
+          .replace(/\/\*[\s\S]*?\*\//g, '')
+          .replace(/^\s*\/\/.*$/gm, '')
+          .replace(/^\s*(?:export\s+default|module\.exports\s*=|(?:window|globalThis)\.[A-Za-z0-9_$]+\s*=|(?:const|let|var)\s+[A-Za-z0-9_$]+\s*=)\s*/, '')
+          .replace(/;\s*$/, '')
+          .trim();
+        return JSON.parse(stripped);
+      }
+    }
+
+    function parseZcoToJs(rawText, fallbackFileName = 'Preset') {
+      const text = rawText.replace(/^\uFEFF/, '').trim();
+      if (!text) {
+        throw new Error(t('toastImportError'));
+      }
+
+      let parsedObj = null;
+      try {
+        parsedObj = trySafeJsonParse(text);
+      } catch (_) {
+        throw new Error(t('toastImportError'));
+      }
+
+      if (!parsedObj || typeof parsedObj !== 'object') {
+        throw new Error(t('toastImportError'));
+      }
+
+      const baseFileName = fallbackFileName.replace(/\.[^.]+$/, '').trim() || 'Preset';
+      const extractedPresetName = (
+        typeof parsedObj.presetName === 'string' && parsedObj.presetName.trim()
+          ? parsedObj.presetName.trim()
+          : typeof parsedObj.name === 'string' && parsedObj.name.trim() && !Array.isArray(parsedObj)
+            ? parsedObj.name.trim()
+            : typeof parsedObj.title === 'string' && parsedObj.title.trim()
+              ? parsedObj.title.trim()
+              : baseFileName
+      );
+
+      const rawList = Array.isArray(parsedObj)
+        ? parsedObj
+        : Array.isArray(parsedObj.shortcuts)
+          ? parsedObj.shortcuts
+          : Array.isArray(parsedObj.items)
+            ? parsedObj.items
+            : Array.isArray(parsedObj.links)
+              ? parsedObj.links
+              : null;
+
+      if (!rawList || rawList.length === 0) {
+        throw new Error(t('toastImportError'));
+      }
+
+      const validItems = [];
+      rawList.forEach((entry, idx) => {
+        if (!entry || typeof entry !== 'object') return;
+        const name = String(entry.name || entry.title || '').trim();
+        const normalizedUrl = normalizeHttpUrl(entry.url || entry.link || entry.href || '');
+        if (!name || !normalizedUrl) return;
+
+        const icon = entry.icon && ICONS[entry.icon] ? entry.icon : 'link';
+        validItems.push({
+          id: entry.id ? String(entry.id) : `zco-${Date.now()}-${idx}`,
+          name,
+          url: normalizedUrl,
+          icon
+        });
+      });
+
+      if (validItems.length === 0) {
+        throw new Error(t('toastImportError'));
+      }
+
+      return {
+        presetName: extractedPresetName,
+        shortcuts: validItems
+      };
+    }
+
+    function handleZcoFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const content = String(event.target.result || '');
+          const parsedData = parseZcoToJs(content, file.name);
+          openImportModal(parsedData);
+        } catch (err) {
+          console.error('导入 .zco 失败:', err);
+          showToast(err.message || t('toastImportError'), 'error');
+        }
+      };
+      reader.onerror = () => {
+        showToast(t('toastReadError'), 'error');
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function renderIconPicker() {
+      iconPickerGrid.innerHTML = Object.entries(ICONS).map(([key, svg]) => {
+        const isSelected = key === selectedIconKey;
+        return `
+          <button
+            type="button"
+            data-icon-key="${key}"
+            class="icon-option-btn flex items-center justify-center h-10 rounded-lg border transition-all cursor-pointer ${
+              isSelected
+                ? 'border-gray-900 dark:border-white bg-gray-900 dark:bg-white text-white dark:text-gray-900 shadow-xs'
+                : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'
+            }"
+          >
+            <span class="pointer-events-none">${svg}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function openEditModal(card = null) {
+      urlErrorText.classList.add('hidden');
+      cardUrlInput.classList.remove('border-error-600');
+
+      if (card) {
+        modalTitle.textContent = t('editModalTitle');
+        modalSubtitle.textContent = t('editModalSubtitle');
+        cardIdInput.value = card.id;
+        cardNameInput.value = card.name;
+        cardUrlInput.value = card.url;
+        selectedIconKey = card.icon || 'link';
+        deleteCardBtn.classList.remove('hidden');
+      } else {
+        modalTitle.textContent = t('addModalTitle');
+        modalSubtitle.textContent = t('addModalSubtitle');
+        cardIdInput.value = '';
+        cardNameInput.value = '';
+        cardUrlInput.value = '';
+        selectedIconKey = 'link';
+        deleteCardBtn.classList.add('hidden');
+      }
+
+      renderIconPicker();
+      editModal.classList.remove('hidden');
+      setTimeout(() => cardNameInput.focus(), 50);
+    }
+
+    function closeEditModal() {
+      editModal.classList.add('hidden');
+    }
+
+    function openImportModal(parsedData) {
+      pendingImportData = parsedData;
+      importPresetNameText.textContent = parsedData.presetName;
+      importItemCountText.textContent = t('itemsCount', parsedData.shortcuts.length);
+
+      importPreviewList.innerHTML = parsedData.shortcuts.map((item, idx) => `
+        <li class="flex items-center justify-between gap-2 py-0.5">
+          <span class="font-sans text-gray-800 dark:text-gray-200 truncate">${idx + 1}. ${escapeHtml(item.name)}</span>
+          <span class="text-gray-400 truncate max-w-[140px]">${escapeHtml(formatDisplayUrl(item.url))}</span>
+        </li>
+      `).join('');
+
+      importModal.classList.remove('hidden');
+    }
+
+    function closeImportModal() {
+      importModal.classList.add('hidden');
+      pendingImportData = null;
+    }
+
+    function openConfirmModal({ title, description, confirmText = '确定', onConfirm }) {
+      confirmTitle.textContent = title;
+      confirmDescription.textContent = description;
+      confirmProceedBtn.textContent = confirmText;
+      pendingConfirmCallback = onConfirm;
+      confirmModal.classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      confirmModal.classList.add('hidden');
+      pendingConfirmCallback = null;
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = 'pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-lg text-sm font-medium text-gray-900 dark:text-white transform translate-y-2 opacity-0 transition-all duration-200';
+
+      const iconHtml = type === 'error'
+        ? `<span class="w-5 h-5 rounded-full bg-error-50 dark:bg-error-600/20 text-error-600 flex items-center justify-center shrink-0">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </span>`
+        : `<span class="w-5 h-5 rounded-full bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </span>`;
+
+      toast.innerHTML = `${iconHtml}<span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 200);
+      }, 2400);
+    }
+
+    // 多账号槽位切换与退出登录交互事件
+    headerAccountBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (activeView === 'accounts') {
+        switchView('home');
+      } else {
+        switchView('accounts');
+      }
+    });
+
+    bannerSwitchAccountBtn.addEventListener('click', () => {
+      switchView('accounts');
+    });
+
+    toggleSessionBridgeBtn.addEventListener('click', () => {
+      useSessionBridge = !useSessionBridge;
+      saveAccountsState();
+      updateAccountsUI();
+      refreshCurrentCards();
+      showToast(t('toastBridgeToggled', useSessionBridge));
+    });
+
+    signOutAccountBtn.addEventListener('click', () => {
+      if (!getActiveAccount()) return;
+      openConfirmModal({
+        title: t('signOutConfirmTitle'),
+        description: t('signOutConfirmDesc'),
+        confirmText: t('signOutConfirmBtn'),
+        onConfirm: () => {
+          signOutCurrentAccount();
+        }
+      });
+    });
+
+    accountsListContainer.addEventListener('click', (e) => {
+      const removeBtn = e.target.closest('.remove-account-btn');
+      if (removeBtn) {
+        e.stopPropagation();
+        const removeId = removeBtn.getAttribute('data-remove-account-id');
+        accountSlots = accountSlots.filter(a => a.id !== removeId);
+        if (activeAccountId === removeId) {
+          activeAccountId = '';
+        }
+        saveAccountsState();
+        updateAccountsUI();
+        refreshCurrentCards();
+        showToast(t('toastAccountRemoved'));
+        return;
+      }
+
+      const card = e.target.closest('.account-slot-card');
+      if (!card) return;
+      const selectId = card.getAttribute('data-select-account-id');
+      const targetAcc = accountSlots.find(a => a.id === selectId);
+      if (!targetAcc) return;
+
+      activeAccountId = targetAcc.id;
+      saveAccountsState();
+      updateAccountsUI();
+      refreshCurrentCards();
+      switchView('home');
+      showToast(t('toastAccountActivated', deriveDisplayName(targetAcc.displayName, targetAcc.identifier)));
+    });
+
+    accountsListContainer.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        const card = e.target.closest('.account-slot-card');
+        if (card && !e.target.closest('.remove-account-btn')) {
+          e.preventDefault();
+          card.click();
+        }
+      }
+    });
+
+    addAccountForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const identifier = newAccountIdentifierInput.value.trim();
+      const rawName = newAccountLabelInput.value.trim();
+      if (!identifier) return;
+
+      const resolvedName = deriveDisplayName(rawName, identifier);
+      activateAccountSlot(identifier, resolvedName, '', false);
+      newAccountIdentifierInput.value = '';
+      newAccountLabelInput.value = '';
+      switchView('home');
+      showToast(t('toastAccountAdded', resolvedName));
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        consumeSyncQueryCallback();
+      }
+    });
+
+    function bindGridInteractions(gridElement) {
+      gridElement.addEventListener('click', (e) => {
+        const editBtn = e.target.closest('.edit-card-btn');
+        if (editBtn) {
+          e.stopPropagation();
+          const id = editBtn.getAttribute('data-edit-id');
+          const targetCard = shortcuts.find(item => item.id === id);
+          if (targetCard) openEditModal(targetCard);
+          return;
+        }
+
+        const cardEl = e.target.closest('.shortcut-card');
+        if (!cardEl) return;
+
+        const rawUrl = cardEl.getAttribute('data-url');
+        if (rawUrl) {
+          const finalUrl = resolveTargetNavigationUrl(rawUrl);
+          window.open(finalUrl, '_blank', 'noopener,noreferrer');
+        }
+      });
+
+      gridElement.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          const cardEl = e.target.closest('.shortcut-card');
+          if (cardEl && !e.target.closest('.edit-card-btn')) {
+            e.preventDefault();
+            cardEl.click();
+          }
+        }
+      });
+    }
+
+    bindGridInteractions(cardsGrid);
+    bindGridInteractions(searchCardsGrid);
+
+    document.querySelectorAll('[data-nav-target]').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        const target = el.getAttribute('data-nav-target');
+        if (target) switchView(target);
+      });
+    });
+
+    headerMenuBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (activeView === 'settings') {
+        switchView('home');
+      } else {
+        switchView('settings');
+      }
+    });
+
+    dockSearchBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (activeView === 'search') {
+        switchView('home');
+      } else {
+        switchView('search');
+      }
+    });
+
+    dockAddBtn.addEventListener('click', () => openEditModal(null));
+
+    document.getElementById('themeOptionsGrid').addEventListener('click', (e) => {
+      const btn = e.target.closest('.theme-option-btn');
+      if (!btn) return;
+      const themeVal = btn.getAttribute('data-theme-value');
+      applyTheme(themeVal, true);
+      const labelKey = themeVal === 'dark' ? 'themeDark' : themeVal === 'system' ? 'themeSystem' : 'themeLight';
+      showToast(t('toastThemeChanged', t(labelKey)));
+    });
+
+    document.getElementById('blurOptionsGrid').addEventListener('click', (e) => {
+      const btn = e.target.closest('.blur-option-btn');
+      if (!btn) return;
+      const blurVal = btn.getAttribute('data-blur-value');
+      applyProgressiveBlur(blurVal, true);
+      const labelMap = { off: 'blurOff', soft: 'blurSoft', medium: 'blurMedium', strong: 'blurStrong' };
+      showToast(t('toastBlurChanged', t(labelMap[blurVal] || 'blurMedium')));
+    });
+
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderSearchCards();
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      searchQuery = '';
+      searchInput.value = '';
+      renderSearchCards();
+      searchInput.focus();
+    });
+
+    emptyResetSearchBtn.addEventListener('click', () => {
+      searchQuery = '';
+      searchInput.value = '';
+      renderSearchCards();
+      searchInput.focus();
+    });
+
+    zcoDropZone.addEventListener('click', () => {
+      zcoFileInput.value = '';
+      zcoFileInput.click();
+    });
+
+    zcoDropZone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        zcoDropZone.click();
+      }
+    });
+
+    zcoDropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      zcoDropZone.classList.add('border-gray-900', 'dark:border-white');
+    });
+
+    zcoDropZone.addEventListener('dragleave', () => {
+      zcoDropZone.classList.remove('border-gray-900', 'dark:border-white');
+    });
+
+    zcoDropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      zcoDropZone.classList.remove('border-gray-900', 'dark:border-white');
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      handleZcoFile(file);
+    });
+
+    zcoFileInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      handleZcoFile(file);
+    });
+
+    importReplaceBtn.addEventListener('click', () => {
+      if (!pendingImportData) return;
+      currentPresetName = pendingImportData.presetName;
+      isCustomPreset = !ALL_DEFAULT_PRESET_NAMES.includes(currentPresetName);
+      shortcuts = pendingImportData.shortcuts.map((item, idx) => ({
+        ...item,
+        id: `preset-${Date.now()}-${idx}`
+      }));
+      saveShortcuts();
+      closeImportModal();
+      switchView('home');
+      showToast(t('toastImportedReplace', currentPresetName, shortcuts.length));
+    });
+
+    importMergeBtn.addEventListener('click', () => {
+      if (!pendingImportData) return;
+      const incoming = pendingImportData.shortcuts.map((item, idx) => ({
+        ...item,
+        id: `merge-${Date.now()}-${idx}`
+      }));
+      currentPresetName = pendingImportData.presetName;
+      isCustomPreset = true;
+      shortcuts = [...shortcuts, ...incoming];
+      saveShortcuts();
+      closeImportModal();
+      switchView('home');
+      showToast(t('toastImportedMerge', currentPresetName, incoming.length));
+    });
+
+    subpageExportForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (shortcuts.length === 0) {
+        showToast(t('toastEmptyExport'), 'error');
+        return;
+      }
+
+      const presetName = subpagePresetNameInput.value.trim() || t('defaultPresetName');
+      currentPresetName = presetName;
+      isCustomPreset = !ALL_DEFAULT_PRESET_NAMES.includes(presetName);
+      saveShortcuts();
+
+      const presetPayload = {
+        format: 'zco-js-preset',
+        version: '1.0',
+        presetName: presetName,
+        exportedAt: new Date().toISOString(),
+        count: shortcuts.length,
+        shortcuts: shortcuts.map(({ id, name, url, icon }) => ({
+          id,
+          name,
+          url,
+          icon
+        }))
+      };
+
+      const fileContent = JSON.stringify(presetPayload, null, 2);
+      const blob = new Blob([fileContent], { type: 'application/javascript;charset=utf-8' });
+      const downloadUrl = URL.createObjectURL(blob);
+
+      const safeFileName = presetName.replace(/[\\/:*?"<>|]/g, '_') || 'shortcuts-preset';
+      const anchor = document.createElement('a');
+      anchor.href = downloadUrl;
+      anchor.download = `${safeFileName}.zco`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      URL.revokeObjectURL(downloadUrl);
+
+      showToast(t('toastExported', presetName));
+    });
+
+    iconPickerGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('.icon-option-btn');
+      if (!btn) return;
+      selectedIconKey = btn.getAttribute('data-icon-key');
+      renderIconPicker();
+    });
+
+    shortcutForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = cardIdInput.value.trim();
+      const name = cardNameInput.value.trim();
+      const normalizedUrl = normalizeHttpUrl(cardUrlInput.value);
+
+      if (!name) return;
+
+      if (!normalizedUrl) {
+        urlErrorText.classList.remove('hidden');
+        cardUrlInput.classList.add('border-error-600');
+        cardUrlInput.focus();
+        return;
+      }
+
+      if (id) {
+        const index = shortcuts.findIndex(item => item.id === id);
+        if (index !== -1) {
+          shortcuts[index] = { ...shortcuts[index], name, url: normalizedUrl, icon: selectedIconKey };
+          showToast(t('toastUpdated'));
+        }
+      } else {
+        shortcuts.push({
+          id: 'custom-' + Date.now(),
+          name,
+          url: normalizedUrl,
+          icon: selectedIconKey
+        });
+        showToast(t('toastAdded'));
+      }
+
+      saveShortcuts();
+      refreshCurrentCards();
+      closeEditModal();
+    });
+
+    deleteCardBtn.addEventListener('click', () => {
+      const id = cardIdInput.value;
+      const target = shortcuts.find(item => item.id === id);
+      if (!target) return;
+
+      openConfirmModal({
+        title: t('deleteConfirmTitle'),
+        description: t('deleteConfirmDesc', target.name),
+        confirmText: t('deleteConfirmBtn'),
+        onConfirm: () => {
+          shortcuts = shortcuts.filter(item => item.id !== id);
+          saveShortcuts();
+          refreshCurrentCards();
+          closeEditModal();
+          showToast(t('toastDeleted'));
+        }
+      });
+    });
+
+    resetDefaultsBtn.addEventListener('click', () => {
+      openConfirmModal({
+        title: t('resetConfirmTitle'),
+        description: t('resetConfirmDesc'),
+        confirmText: t('resetConfirmBtn'),
+        onConfirm: () => {
+          shortcuts = JSON.parse(JSON.stringify(DEFAULT_SHORTCUTS));
+          currentPresetName = t('defaultPresetName');
+          isCustomPreset = false;
+          saveShortcuts();
+          switchView('home');
+          showToast(t('toastReset'));
+        }
+      });
+    });
+
+    closeEditModalBtn.addEventListener('click', closeEditModal);
+    cancelEditBtn.addEventListener('click', closeEditModal);
+    editModalBackdrop.addEventListener('click', closeEditModal);
+
+    closeImportModalBtn.addEventListener('click', closeImportModal);
+    cancelImportBtn.addEventListener('click', closeImportModal);
+    importModalBackdrop.addEventListener('click', closeImportModal);
+
+    confirmCancelBtn.addEventListener('click', closeConfirmModal);
+    confirmModalBackdrop.addEventListener('click', closeConfirmModal);
+    confirmProceedBtn.addEventListener('click', () => {
+      if (typeof pendingConfirmCallback === 'function') {
+        pendingConfirmCallback();
+      }
+      closeConfirmModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (!confirmModal.classList.contains('hidden')) {
+          closeConfirmModal();
+        } else if (!importModal.classList.contains('hidden')) {
+          closeImportModal();
+        } else if (!editModal.classList.contains('hidden')) {
+          closeEditModal();
+        } else if (activeView === 'search' && searchQuery.trim()) {
+          searchQuery = '';
+          searchInput.value = '';
+          renderSearchCards();
+        } else if (activeView !== 'home') {
+          switchView('home');
+        }
+      }
+    });
+
+    // 启动初始化
+    loadSettingsAndShortcuts();
+    renderHomeCards();
+  </script>
+</body>
+</html>
