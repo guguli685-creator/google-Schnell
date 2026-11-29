@@ -1,158 +1,40 @@
+<!--
+  瘦身版 v3 — 基于 index_optimized.html
+  - 去掉 Tailwind CDN 运行时编译，改用预编译的最小静态 CSS（内联，约 29KB），不再运行时生成样式
+  - 去掉 Google Fonts（Inter），改用系统字体栈，离线可用
+  - 只内联中文语言包，en/ja/ko 拆到 lang/*.js，切换语言时才按需加载
+  - 其余逻辑与优化版 v2 相同：不信任 sync_* URL 参数、已选择（非已登录）、头像仅限 Google 域名、3 层模糊
+  - 使用方式：把整个 google-hub-slim 文件夹一起保存/部署，index.html 与 lang/ 需保持相对位置
+-->
+<!--
+  优化版 v2 — 基于原 index_0_whw7.html
+  改动摘要（2026-11-29）：
+  1. 不再信任 URL 的 sync_name / sync_email / sync_slot / sync_avatar 回调。
+     账号只能手动添加，sync_* 参数全部忽略，避免任意网页伪造账号和头像。
+  2. “已登录”改为“已选择”：本页无法校验 Google 登录态，本地只记录你选了哪个槽位，
+     不代表已登录，也不会退出浏览器里的 Google 登录。
+  3. 头像 URL 只允许 Google 头像域名 (lh*.googleusercontent.com)，其他一律丢弃。
+  4. 账号标识只允许 0-99 的数字槽位，或有效邮箱格式，其他拒绝创建。
+  5. 顶部渐进模糊从 6 层 backdrop-filter 减为 3 层，并支持 prefers-reduced-motion 时关闭，
+     降低手机端性能开销。
+  6. 其余逻辑（authuser + ServiceLogin?passive=true 跳板、.zco 导入导出、本地存储）保持不变。
+-->
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Google 账号快捷中心</title>
-  <!-- 引入 Inter 字体 -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <!-- 引入 Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
-            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
-          },
-          colors: {
-            gray: {
-              25: '#FCFCFD',
-              50: '#F9FAFB',
-              100: '#F2F4F7',
-              200: '#EAECF0',
-              300: '#D0D5DD',
-              400: '#98A2B3',
-              500: '#667085',
-              600: '#475467',
-              700: '#344054',
-              800: '#1D2939',
-              900: '#101828',
-              950: '#0C111D',
-            },
-            brand: {
-              50: '#EFF8FF',
-              100: '#D1E9FF',
-              600: '#1570EF',
-              700: '#175CD3',
-            },
-            error: {
-              50: '#FEF3F2',
-              100: '#FEE4E2',
-              600: '#D92D20',
-              700: '#B42318',
-            }
-          },
-          boxShadow: {
-            'xs': '0px 1px 2px rgba(16, 24, 40, 0.05)',
-            'sm': '0px 1px 3px rgba(16, 24, 40, 0.1), 0px 1px 2px rgba(16, 24, 40, 0.06)',
-            'lg': '0px 12px 16px -4px rgba(16, 24, 40, 0.08), 0px 4px 6px -2px rgba(16, 24, 40, 0.03)',
-            'xl': '0px 20px 24px -4px rgba(16, 24, 40, 0.08), 0px 8px 8px -4px rgba(16, 24, 40, 0.03)',
-            'dock': '0px 8px 24px -4px rgba(16, 24, 40, 0.12), 0px 2px 6px -1px rgba(16, 24, 40, 0.05)',
-            'focus-gray': '0px 0px 0px 4px rgba(152, 162, 179, 0.14)',
-            'focus-brand': '0px 0px 0px 4px rgba(21, 112, 239, 0.14)',
-          }
-        }
-      }
-    };
-  </script>
   <style>
-    /* 顶部 Y 轴渐进式模糊（严格限制在顶栏 66px 区域内，越往上卷积核越大） */
-    .progressive-blur-stack {
-      --pb-scale: 1;
-    }
-    .progressive-blur-stack .pb-layer {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      will-change: backdrop-filter;
-    }
-    .progressive-blur-stack .pb-layer-1 {
-      backdrop-filter: blur(calc(0.6px * var(--pb-scale)));
-      -webkit-backdrop-filter: blur(calc(0.6px * var(--pb-scale)));
-      mask-image: linear-gradient(to top, transparent 0%, rgba(0, 0, 0, 1) 20%, rgba(0, 0, 0, 1) 100%);
-      -webkit-mask-image: linear-gradient(to top, transparent 0%, rgba(0, 0, 0, 1) 20%, rgba(0, 0, 0, 1) 100%);
-    }
-    .progressive-blur-stack .pb-layer-2 {
-      backdrop-filter: blur(calc(1.5px * var(--pb-scale)));
-      -webkit-backdrop-filter: blur(calc(1.5px * var(--pb-scale)));
-      mask-image: linear-gradient(to top, transparent 15%, rgba(0, 0, 0, 1) 38%, rgba(0, 0, 0, 1) 100%);
-      -webkit-mask-image: linear-gradient(to top, transparent 15%, rgba(0, 0, 0, 1) 38%, rgba(0, 0, 0, 1) 100%);
-    }
-    .progressive-blur-stack .pb-layer-3 {
-      backdrop-filter: blur(calc(3px * var(--pb-scale)));
-      -webkit-backdrop-filter: blur(calc(3px * var(--pb-scale)));
-      mask-image: linear-gradient(to top, transparent 32%, rgba(0, 0, 0, 1) 56%, rgba(0, 0, 0, 1) 100%);
-      -webkit-mask-image: linear-gradient(to top, transparent 32%, rgba(0, 0, 0, 1) 56%, rgba(0, 0, 0, 1) 100%);
-    }
-    .progressive-blur-stack .pb-layer-4 {
-      backdrop-filter: blur(calc(5.5px * var(--pb-scale)));
-      -webkit-backdrop-filter: blur(calc(5.5px * var(--pb-scale)));
-      mask-image: linear-gradient(to top, transparent 50%, rgba(0, 0, 0, 1) 74%, rgba(0, 0, 0, 1) 100%);
-      -webkit-mask-image: linear-gradient(to top, transparent 50%, rgba(0, 0, 0, 1) 74%, rgba(0, 0, 0, 1) 100%);
-    }
-    .progressive-blur-stack .pb-layer-5 {
-      backdrop-filter: blur(calc(9.5px * var(--pb-scale)));
-      -webkit-backdrop-filter: blur(calc(9.5px * var(--pb-scale)));
-      mask-image: linear-gradient(to top, transparent 66%, rgba(0, 0, 0, 1) 88%, rgba(0, 0, 0, 1) 100%);
-      -webkit-mask-image: linear-gradient(to top, transparent 66%, rgba(0, 0, 0, 1) 88%, rgba(0, 0, 0, 1) 100%);
-    }
-    .progressive-blur-stack .pb-layer-6 {
-      backdrop-filter: blur(calc(16px * var(--pb-scale)));
-      -webkit-backdrop-filter: blur(calc(16px * var(--pb-scale)));
-      mask-image: linear-gradient(to top, transparent 82%, rgba(0, 0, 0, 1) 100%);
-      -webkit-mask-image: linear-gradient(to top, transparent 82%, rgba(0, 0, 0, 1) 100%);
-    }
-
-    /* 显式隔离浅色与深色顶栏渐变融合层 */
-    .progressive-blur-tint {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background: linear-gradient(
-        to bottom,
-        rgba(255, 255, 255, 0.86) 0%,
-        rgba(255, 255, 255, 0.52) 58%,
-        rgba(255, 255, 255, 0) 100%
-      );
-    }
-    html.dark .progressive-blur-tint {
-      background: linear-gradient(
-        to bottom,
-        rgba(12, 17, 29, 0.90) 0%,
-        rgba(12, 17, 29, 0.56) 58%,
-        rgba(12, 17, 29, 0) 100%
-      );
-    }
-
-    /* 语言卡片与所见即所得置顶悬浮拖拽样式 */
-    .lang-option-btn {
-      touch-action: pan-y;
-    }
-    .lang-option-btn.is-placeholder {
-      opacity: 0.35;
-      border-style: dashed !important;
-    }
-    .lang-wysiwyg-ghost {
-      position: fixed;
-      z-index: 60;
-      margin: 0;
-      pointer-events: none;
-      transform: scale(1.03);
-      box-shadow: 0px 20px 28px -6px rgba(16, 24, 40, 0.22), 0px 8px 12px -4px rgba(16, 24, 40, 0.10);
-      will-change: left, top, transform;
-    }
-
-    /* Google 四色头像外环 */
-    .google-avatar-ring {
-      background: conic-gradient(#4285F4 0deg 90deg, #34A853 90deg 180deg, #FBBC05 180deg 270deg, #EA4335 270deg 360deg);
-      padding: 1.5px;
-    }
+*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #eaecf0}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#98a2b3}input::placeholder,textarea::placeholder{opacity:1;color:#98a2b3}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.container{width:100%}@media (min-width:640px){.container{max-width:640px}}@media (min-width:768px){.container{max-width:768px}}@media (min-width:1024px){.container{max-width:1024px}}@media (min-width:1280px){.container{max-width:1280px}}@media (min-width:1536px){.container{max-width:1536px}}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0}.inset-x-0{left:0;right:0}.inset-y-0{top:0;bottom:0}.-bottom-0\.5{bottom:-.125rem}.-right-0\.5{right:-.125rem}.bottom-0{bottom:0}.bottom-24{bottom:6rem}.bottom-5{bottom:1.25rem}.left-0{left:0}.right-0{right:0}.right-5{right:1.25rem}.top-0{top:0}.z-20{z-index:20}.z-30{z-index:30}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.mb-1\.5{margin-bottom:.375rem}.mb-4{margin-bottom:1rem}.ml-2{margin-left:.5rem}.ml-auto{margin-left:auto}.mr-0\.5{margin-right:.125rem}.mt-0\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-1\.5{margin-top:.375rem}.mt-2{margin-top:.5rem}.mt-3{margin-top:.75rem}.mt-4{margin-top:1rem}.mt-5{margin-top:1.25rem}.mt-6{margin-top:1.5rem}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}.hidden{display:none}.h-10{height:2.5rem}.h-11{height:2.75rem}.h-14{height:3.5rem}.h-2{height:.5rem}.h-2\.5{height:.625rem}.h-3\.5{height:.875rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-6{height:1.5rem}.h-8{height:2rem}.h-9{height:2.25rem}.h-\[15px\]{height:15px}.h-\[18px\]{height:18px}.h-\[54px\]{height:54px}.h-\[56px\]{height:56px}.h-\[66px\]{height:66px}.h-full{height:100%}.max-h-36{max-height:9rem}.min-h-full{min-height:100%}.min-h-screen{min-height:100vh}.w-10{width:2.5rem}.w-11{width:2.75rem}.w-2{width:.5rem}.w-2\.5{width:.625rem}.w-3\.5{width:.875rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-8{width:2rem}.w-\[15px\]{width:15px}.w-\[18px\]{width:18px}.w-\[54px\]{width:54px}.w-full{width:100%}.min-w-0{min-width:0}.max-w-\[100px\]{max-width:100px}.max-w-\[110px\]{max-width:110px}.max-w-\[140px\]{max-width:140px}.max-w-\[220px\]{max-width:220px}.max-w-\[440px\]{max-width:440px}.max-w-\[760px\]{max-width:760px}.max-w-md{max-width:28rem}.max-w-sm{max-width:24rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.translate-x-0{--tw-translate-x:0px}.translate-x-0,.translate-x-5{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.translate-x-5{--tw-translate-x:1.25rem}.translate-y-2{--tw-translate-y:0.5rem}.transform,.translate-y-2{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;-moz-user-select:none;user-select:none}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.grid-cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.justify-around{justify-content:space-around}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\.5{gap:.625rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-2\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.625rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.625rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.space-y-3\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.875rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.875rem*var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem*var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis}.truncate,.whitespace-nowrap{white-space:nowrap}.rounded{border-radius:.25rem}.rounded-\[10px\]{border-radius:10px}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.rounded-md{border-radius:.375rem}.rounded-xl{border-radius:.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-dashed{border-style:dashed}.border-error-100{--tw-border-opacity:1;border-color:rgb(254 228 226/var(--tw-border-opacity,1))}.border-error-600{--tw-border-opacity:1;border-color:rgb(217 45 32/var(--tw-border-opacity,1))}.border-gray-100{--tw-border-opacity:1;border-color:rgb(242 244 247/var(--tw-border-opacity,1))}.border-gray-200{--tw-border-opacity:1;border-color:rgb(234 236 240/var(--tw-border-opacity,1))}.border-gray-200\/70{border-color:rgba(234,236,240,.7)}.border-gray-200\/80{border-color:rgba(234,236,240,.8)}.border-gray-300{--tw-border-opacity:1;border-color:rgb(208 213 221/var(--tw-border-opacity,1))}.border-gray-300\/90{border-color:rgba(208,213,221,.9)}.border-gray-400{--tw-border-opacity:1;border-color:rgb(152 162 179/var(--tw-border-opacity,1))}.border-gray-900{--tw-border-opacity:1;border-color:rgb(16 24 40/var(--tw-border-opacity,1))}.border-transparent{border-color:transparent}.bg-brand-50{--tw-bg-opacity:1;background-color:rgb(239 248 255/var(--tw-bg-opacity,1))}.bg-brand-600{--tw-bg-opacity:1;background-color:rgb(21 112 239/var(--tw-bg-opacity,1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245/var(--tw-bg-opacity,1))}.bg-emerald-500{--tw-bg-opacity:1;background-color:rgb(16 185 129/var(--tw-bg-opacity,1))}.bg-error-50{--tw-bg-opacity:1;background-color:rgb(254 243 242/var(--tw-bg-opacity,1))}.bg-error-50\/70{background-color:hsla(5,86%,97%,.7)}.bg-error-600{--tw-bg-opacity:1;background-color:rgb(217 45 32/var(--tw-bg-opacity,1))}.bg-gray-100{--tw-bg-opacity:1;background-color:rgb(242 244 247/var(--tw-bg-opacity,1))}.bg-gray-100\/90{background-color:rgba(242,244,247,.9)}.bg-gray-200{--tw-bg-opacity:1;background-color:rgb(234 236 240/var(--tw-bg-opacity,1))}.bg-gray-25{--tw-bg-opacity:1;background-color:rgb(252 252 253/var(--tw-bg-opacity,1))}.bg-gray-50{--tw-bg-opacity:1;background-color:rgb(249 250 251/var(--tw-bg-opacity,1))}.bg-gray-900{--tw-bg-opacity:1;background-color:rgb(16 24 40/var(--tw-bg-opacity,1))}.bg-gray-900\/40{background-color:rgba(16,24,40,.4)}.bg-transparent{background-color:transparent}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))}.bg-white\/90{background-color:hsla(0,0%,100%,.9)}.bg-white\/95{background-color:hsla(0,0%,100%,.95)}.object-cover{-o-object-fit:cover;object-fit:cover}.p-1\.5{padding:.375rem}.p-3\.5{padding:.875rem}.p-4{padding:1rem}.p-6{padding:1.5rem}.px-0\.5{padding-left:.125rem;padding-right:.125rem}.px-1\.5{padding-left:.375rem;padding-right:.375rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-3\.5{padding-left:.875rem;padding-right:.875rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-12{padding-top:3rem;padding-bottom:3rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.pb-28{padding-bottom:7rem}.pl-10{padding-left:2.5rem}.pl-3\.5{padding-left:.875rem}.pr-3{padding-right:.75rem}.pr-9{padding-right:2.25rem}.pt-1{padding-top:.25rem}.pt-2{padding-top:.5rem}.pt-4{padding-top:1rem}.pt-5{padding-top:1.25rem}.text-left{text-align:left}.text-center{text-align:center}.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace}.font-sans{font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-\[12px\]{font-size:12px}.text-\[14px\]{font-size:14px}.text-\[16px\]{font-size:16px}.text-base{font-size:1rem;line-height:1.5rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xs{font-size:.75rem;line-height:1rem}.font-medium{font-weight:500}.font-semibold{font-weight:600}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-.025em}.text-brand-600{--tw-text-opacity:1;color:rgb(21 112 239/var(--tw-text-opacity,1))}.text-brand-700{--tw-text-opacity:1;color:rgb(23 92 211/var(--tw-text-opacity,1))}.text-emerald-600{--tw-text-opacity:1;color:rgb(5 150 105/var(--tw-text-opacity,1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87/var(--tw-text-opacity,1))}.text-error-600{--tw-text-opacity:1;color:rgb(217 45 32/var(--tw-text-opacity,1))}.text-gray-400{--tw-text-opacity:1;color:rgb(152 162 179/var(--tw-text-opacity,1))}.text-gray-500{--tw-text-opacity:1;color:rgb(102 112 133/var(--tw-text-opacity,1))}.text-gray-600{--tw-text-opacity:1;color:rgb(71 84 103/var(--tw-text-opacity,1))}.text-gray-700{--tw-text-opacity:1;color:rgb(52 64 84/var(--tw-text-opacity,1))}.text-gray-800{--tw-text-opacity:1;color:rgb(29 41 57/var(--tw-text-opacity,1))}.text-gray-900{--tw-text-opacity:1;color:rgb(16 24 40/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.underline{text-decoration-line:underline}.underline-offset-2{text-underline-offset:2px}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.opacity-0{opacity:0}.opacity-45{opacity:.45}.opacity-70{opacity:.7}.shadow-dock{--tw-shadow:0px 8px 24px -4px rgba(16,24,40,.12),0px 2px 6px -1px rgba(16,24,40,.05);--tw-shadow-colored:0px 8px 24px -4px var(--tw-shadow-color),0px 2px 6px -1px var(--tw-shadow-color)}.shadow-dock,.shadow-lg{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-lg{--tw-shadow:0px 12px 16px -4px rgba(16,24,40,.08),0px 4px 6px -2px rgba(16,24,40,.03);--tw-shadow-colored:0px 12px 16px -4px var(--tw-shadow-color),0px 4px 6px -2px var(--tw-shadow-color)}.shadow-xl{--tw-shadow:0px 20px 24px -4px rgba(16,24,40,.08),0px 8px 8px -4px rgba(16,24,40,.03);--tw-shadow-colored:0px 20px 24px -4px var(--tw-shadow-color),0px 8px 8px -4px var(--tw-shadow-color)}.shadow-xl,.shadow-xs{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-xs{--tw-shadow:0px 1px 2px rgba(16,24,40,.05);--tw-shadow-colored:0px 1px 2px var(--tw-shadow-color)}.ring-0{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(var(--tw-ring-offset-width)) var(--tw-ring-color)}.ring-0,.ring-1{box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.ring-1{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color)}.ring-2{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.ring-white{--tw-ring-opacity:1;--tw-ring-color:rgb(255 255 255/var(--tw-ring-opacity,1))}.blur{--tw-blur:blur(8px)}.blur,.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-\[2px\]{--tw-backdrop-blur:blur(2px)}.backdrop-blur-\[2px\],.backdrop-blur-md{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px)}.backdrop-filter{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-colors{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-opacity{transition-property:opacity;transition-timing-function:cubic-bezier(.4,0,.2,1)}.duration-150,.transition-opacity{transition-duration:.15s}.duration-200{transition-duration:.2s}.ease-in-out{transition-timing-function:cubic-bezier(.4,0,.2,1)}.progressive-blur-stack{--pb-scale:1}.progressive-blur-stack .pb-layer{position:absolute;inset:0;pointer-events:none;will-change:backdrop-filter}.progressive-blur-stack .pb-layer-1{backdrop-filter:blur(calc(.6px*var(--pb-scale)));-webkit-backdrop-filter:blur(calc(.6px*var(--pb-scale)));mask-image:linear-gradient(0deg,transparent 0,#000 20%,#000);-webkit-mask-image:linear-gradient(0deg,transparent 0,#000 20%,#000)}.progressive-blur-stack .pb-layer-2{backdrop-filter:blur(calc(1.5px*var(--pb-scale)));-webkit-backdrop-filter:blur(calc(1.5px*var(--pb-scale)));mask-image:linear-gradient(0deg,transparent 15%,#000 38%,#000);-webkit-mask-image:linear-gradient(0deg,transparent 15%,#000 38%,#000)}.progressive-blur-stack .pb-layer-3{backdrop-filter:blur(calc(3px*var(--pb-scale)));-webkit-backdrop-filter:blur(calc(3px*var(--pb-scale)));mask-image:linear-gradient(0deg,transparent 32%,#000 56%,#000);-webkit-mask-image:linear-gradient(0deg,transparent 32%,#000 56%,#000)}.progressive-blur-tint{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,hsla(0,0%,100%,.86) 0,hsla(0,0%,100%,.52) 58%,hsla(0,0%,100%,0))}html.dark .progressive-blur-tint{background:linear-gradient(180deg,rgba(12,17,29,.9) 0,rgba(12,17,29,.56) 58%,rgba(12,17,29,0))}@media (prefers-reduced-motion:reduce){.progressive-blur-stack{display:none}}.lang-option-btn{touch-action:pan-y}.lang-option-btn.is-placeholder{opacity:.35;border-style:dashed!important}.lang-wysiwyg-ghost{position:fixed;z-index:60;margin:0;pointer-events:none;transform:scale(1.03);box-shadow:0 20px 28px -6px rgba(16,24,40,.22),0 8px 12px -4px rgba(16,24,40,.1);will-change:left,top,transform}.google-avatar-ring{background:conic-gradient(#4285f4 0deg 90deg,#34a853 90deg 180deg,#fbbc05 180deg 270deg,#ea4335 270deg 1turn);padding:1.5px}.selection\:bg-brand-50 ::-moz-selection{--tw-bg-opacity:1;background-color:rgb(239 248 255/var(--tw-bg-opacity,1))}.selection\:bg-brand-50 ::selection{--tw-bg-opacity:1;background-color:rgb(239 248 255/var(--tw-bg-opacity,1))}.selection\:text-brand-700 ::-moz-selection{--tw-text-opacity:1;color:rgb(23 92 211/var(--tw-text-opacity,1))}.selection\:text-brand-700 ::selection{--tw-text-opacity:1;color:rgb(23 92 211/var(--tw-text-opacity,1))}.selection\:bg-brand-50::-moz-selection{--tw-bg-opacity:1;background-color:rgb(239 248 255/var(--tw-bg-opacity,1))}.selection\:bg-brand-50::selection{--tw-bg-opacity:1;background-color:rgb(239 248 255/var(--tw-bg-opacity,1))}.selection\:text-brand-700::-moz-selection{--tw-text-opacity:1;color:rgb(23 92 211/var(--tw-text-opacity,1))}.selection\:text-brand-700::selection{--tw-text-opacity:1;color:rgb(23 92 211/var(--tw-text-opacity,1))}.placeholder\:text-gray-400::-moz-placeholder{--tw-text-opacity:1;color:rgb(152 162 179/var(--tw-text-opacity,1))}.placeholder\:text-gray-400::placeholder{--tw-text-opacity:1;color:rgb(152 162 179/var(--tw-text-opacity,1))}.hover\:border-gray-300:hover{--tw-border-opacity:1;border-color:rgb(208 213 221/var(--tw-border-opacity,1))}.hover\:border-gray-400:hover{--tw-border-opacity:1;border-color:rgb(152 162 179/var(--tw-border-opacity,1))}.hover\:bg-error-50:hover{--tw-bg-opacity:1;background-color:rgb(254 243 242/var(--tw-bg-opacity,1))}.hover\:bg-error-700:hover{--tw-bg-opacity:1;background-color:rgb(180 35 24/var(--tw-bg-opacity,1))}.hover\:bg-gray-100:hover{--tw-bg-opacity:1;background-color:rgb(242 244 247/var(--tw-bg-opacity,1))}.hover\:bg-gray-50:hover{--tw-bg-opacity:1;background-color:rgb(249 250 251/var(--tw-bg-opacity,1))}.hover\:bg-gray-50\/80:hover{background-color:rgba(249,250,251,.8)}.hover\:bg-gray-800:hover{--tw-bg-opacity:1;background-color:rgb(29 41 57/var(--tw-bg-opacity,1))}.hover\:bg-white:hover{--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))}.hover\:text-brand-700:hover{--tw-text-opacity:1;color:rgb(23 92 211/var(--tw-text-opacity,1))}.hover\:text-error-600:hover{--tw-text-opacity:1;color:rgb(217 45 32/var(--tw-text-opacity,1))}.hover\:text-gray-600:hover{--tw-text-opacity:1;color:rgb(71 84 103/var(--tw-text-opacity,1))}.hover\:text-gray-900:hover{--tw-text-opacity:1;color:rgb(16 24 40/var(--tw-text-opacity,1))}.focus\:border-gray-400:focus{--tw-border-opacity:1;border-color:rgb(152 162 179/var(--tw-border-opacity,1))}.focus\:shadow-focus-gray:focus{--tw-shadow:0px 0px 0px 4px rgba(152,162,179,.14);--tw-shadow-colored:0px 0px 0px 4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.active\:scale-95:active{--tw-scale-x:.95;--tw-scale-y:.95;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.active\:bg-gray-200\/70:active{background-color:rgba(234,236,240,.7)}.group:hover .group-hover\:text-gray-900{--tw-text-opacity:1;color:rgb(16 24 40/var(--tw-text-opacity,1))}.dark\:border-error-600\/30:is(.dark *){border-color:rgba(217,45,32,.3)}.dark\:border-error-600\/40:is(.dark *){border-color:rgba(217,45,32,.4)}.dark\:border-gray-600:is(.dark *){--tw-border-opacity:1;border-color:rgb(71 84 103/var(--tw-border-opacity,1))}.dark\:border-gray-700:is(.dark *){--tw-border-opacity:1;border-color:rgb(52 64 84/var(--tw-border-opacity,1))}.dark\:border-gray-700\/90:is(.dark *){border-color:rgba(52,64,84,.9)}.dark\:border-gray-800:is(.dark *){--tw-border-opacity:1;border-color:rgb(29 41 57/var(--tw-border-opacity,1))}.dark\:border-gray-800\/70:is(.dark *){border-color:rgba(29,41,57,.7)}.dark\:border-white:is(.dark *){--tw-border-opacity:1;border-color:rgb(255 255 255/var(--tw-border-opacity,1))}.dark\:bg-black\/60:is(.dark *){background-color:rgba(0,0,0,.6)}.dark\:bg-brand-600\/20:is(.dark *){background-color:rgba(21,112,239,.2)}.dark\:bg-emerald-500\/15:is(.dark *){background-color:rgba(16,185,129,.15)}.dark\:bg-emerald-500\/20:is(.dark *){background-color:rgba(16,185,129,.2)}.dark\:bg-error-600\/15:is(.dark *){background-color:rgba(217,45,32,.15)}.dark\:bg-error-600\/20:is(.dark *){background-color:rgba(217,45,32,.2)}.dark\:bg-gray-700:is(.dark *){--tw-bg-opacity:1;background-color:rgb(52 64 84/var(--tw-bg-opacity,1))}.dark\:bg-gray-800:is(.dark *){--tw-bg-opacity:1;background-color:rgb(29 41 57/var(--tw-bg-opacity,1))}.dark\:bg-gray-800\/80:is(.dark *){background-color:rgba(29,41,57,.8)}.dark\:bg-gray-800\/90:is(.dark *){background-color:rgba(29,41,57,.9)}.dark\:bg-gray-900:is(.dark *){--tw-bg-opacity:1;background-color:rgb(16 24 40/var(--tw-bg-opacity,1))}.dark\:bg-gray-900\/50:is(.dark *){background-color:rgba(16,24,40,.5)}.dark\:bg-gray-900\/60:is(.dark *){background-color:rgba(16,24,40,.6)}.dark\:bg-gray-900\/80:is(.dark *){background-color:rgba(16,24,40,.8)}.dark\:bg-gray-900\/90:is(.dark *){background-color:rgba(16,24,40,.9)}.dark\:bg-gray-900\/95:is(.dark *){background-color:rgba(16,24,40,.95)}.dark\:bg-gray-950:is(.dark *){--tw-bg-opacity:1;background-color:rgb(12 17 29/var(--tw-bg-opacity,1))}.dark\:bg-gray-950\/50:is(.dark *){background-color:rgba(12,17,29,.5)}.dark\:bg-gray-950\/60:is(.dark *){background-color:rgba(12,17,29,.6)}.dark\:bg-white:is(.dark *){--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))}.dark\:text-brand-100:is(.dark *){--tw-text-opacity:1;color:rgb(209 233 255/var(--tw-text-opacity,1))}.dark\:text-emerald-400:is(.dark *){--tw-text-opacity:1;color:rgb(52 211 153/var(--tw-text-opacity,1))}.dark\:text-error-100:is(.dark *){--tw-text-opacity:1;color:rgb(254 228 226/var(--tw-text-opacity,1))}.dark\:text-gray-100:is(.dark *){--tw-text-opacity:1;color:rgb(242 244 247/var(--tw-text-opacity,1))}.dark\:text-gray-200:is(.dark *){--tw-text-opacity:1;color:rgb(234 236 240/var(--tw-text-opacity,1))}.dark\:text-gray-300:is(.dark *){--tw-text-opacity:1;color:rgb(208 213 221/var(--tw-text-opacity,1))}.dark\:text-gray-400:is(.dark *){--tw-text-opacity:1;color:rgb(152 162 179/var(--tw-text-opacity,1))}.dark\:text-gray-50:is(.dark *){--tw-text-opacity:1;color:rgb(249 250 251/var(--tw-text-opacity,1))}.dark\:text-gray-500:is(.dark *){--tw-text-opacity:1;color:rgb(102 112 133/var(--tw-text-opacity,1))}.dark\:text-gray-900:is(.dark *){--tw-text-opacity:1;color:rgb(16 24 40/var(--tw-text-opacity,1))}.dark\:text-white:is(.dark *){--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.dark\:ring-gray-900:is(.dark *){--tw-ring-opacity:1;--tw-ring-color:rgb(16 24 40/var(--tw-ring-opacity,1))}.dark\:hover\:border-gray-500:hover:is(.dark *){--tw-border-opacity:1;border-color:rgb(102 112 133/var(--tw-border-opacity,1))}.dark\:hover\:border-gray-700:hover:is(.dark *){--tw-border-opacity:1;border-color:rgb(52 64 84/var(--tw-border-opacity,1))}.dark\:hover\:bg-error-600\/20:hover:is(.dark *){background-color:rgba(217,45,32,.2)}.dark\:hover\:bg-error-600\/25:hover:is(.dark *){background-color:rgba(217,45,32,.25)}.dark\:hover\:bg-gray-100:hover:is(.dark *){--tw-bg-opacity:1;background-color:rgb(242 244 247/var(--tw-bg-opacity,1))}.dark\:hover\:bg-gray-700:hover:is(.dark *){--tw-bg-opacity:1;background-color:rgb(52 64 84/var(--tw-bg-opacity,1))}.dark\:hover\:bg-gray-800:hover:is(.dark *){--tw-bg-opacity:1;background-color:rgb(29 41 57/var(--tw-bg-opacity,1))}.dark\:hover\:bg-gray-800\/50:hover:is(.dark *){background-color:rgba(29,41,57,.5)}.dark\:hover\:bg-gray-800\/60:hover:is(.dark *){background-color:rgba(29,41,57,.6)}.dark\:hover\:bg-gray-800\/80:hover:is(.dark *){background-color:rgba(29,41,57,.8)}.dark\:hover\:text-error-100:hover:is(.dark *){--tw-text-opacity:1;color:rgb(254 228 226/var(--tw-text-opacity,1))}.dark\:hover\:text-gray-200:hover:is(.dark *){--tw-text-opacity:1;color:rgb(234 236 240/var(--tw-text-opacity,1))}.dark\:hover\:text-white:hover:is(.dark *){--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.dark\:focus\:border-gray-500:focus:is(.dark *){--tw-border-opacity:1;border-color:rgb(102 112 133/var(--tw-border-opacity,1))}.group:hover .dark\:group-hover\:text-white:is(.dark *){--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}@media (min-width:640px){.sm\:inline{display:inline}.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:p-5{padding:1.25rem}.sm\:text-sm{font-size:.875rem;line-height:1.25rem}}@media (min-width:768px){.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.md\:gap-2\.5{gap:.625rem}}
   </style>
+  <style>
+    /* 瘦身版补丁：原配置里没有的两个类，在 CDN 版里也是无效的，这里顺手补上 */
+    .z-15 { z-index: 15; }
+    .border-error-200 { border-color: #FEE4E2; }
+    .hover\:border-error-200:hover { border-color: #FEE4E2; }
+  </style>
+
 </head>
 <body class="bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-50 font-sans antialiased selection:bg-brand-50 selection:text-brand-700 min-h-screen flex flex-col transition-colors duration-150">
 
@@ -164,9 +46,6 @@
     <div class="pb-layer pb-layer-1"></div>
     <div class="pb-layer pb-layer-2"></div>
     <div class="pb-layer pb-layer-3"></div>
-    <div class="pb-layer pb-layer-4"></div>
-    <div class="pb-layer pb-layer-5"></div>
-    <div class="pb-layer pb-layer-6"></div>
     <div class="progressive-blur-tint"></div>
   </div>
 
@@ -957,495 +836,150 @@
      * 多语言字典（中文、英文、日语、韩语）
      */
     const I18N = {
-      'zh-CN': {
-        defaultPresetName: 'Google 账号',
-        appTitleSuffix: '快捷中心',
-        loadedPresetBadge: '已载入预设',
-        itemsCount: (n) => `${n} 项`,
-        accountBtnDefault: '账号',
-        slotPrefix: '槽位',
-        loggedInPill: '已登录',
-        signOutBtn: '退出登录',
-        accountsPageTitle: 'Google 多账号切换',
-        accountsPageSubtitle: '选择当前激活账号，所有卡片将自动校验登录态并直达',
-        sessionBridgeTitle: 'Google 官方会话校验跳板',
-        sessionBridgeDesc: '跳转前自动向 accounts.google.com 校验并同步跨子域登录态',
-        sessionBridgeOnPill: '已登录 · 校验开',
-        sessionBridgeOffPill: '已登录 · 直跳',
-        bannerSubOn: '点击任意卡片将自动校验登录态并进入该账户',
-        bannerSubOff: '点击任意卡片将携带当前账号槽位直达目标页',
-        switchAccountBtn: '切换账号',
-        savedAccountsTitle: '账号槽位列表',
-        noAccountsEmpty: '暂未添加账号槽位，请在下方添加名称与槽位序号',
-        activeSlotBadge: '当前登录',
-        addAccountTitle: '添加 Google 账号槽位',
-        accountAliasLabel: '显示名称（登录状态展示此名称）',
-        accountAliasPlaceholder: '例如：苏婉晴 / 日区主号',
-        accountIdentifierLabel: '账号槽位 / authuser 序号',
-        accountIdentifierPlaceholder: '例如：0 或 1',
-        browserLoginHelperLink: '在浏览器中登录新 Google 账号 ↗',
-        addAccountSubmitBtn: '添加并激活',
-        signOutConfirmTitle: '退出当前登录',
-        signOutConfirmDesc: '确定要退出当前账号登录状态吗？（已保存的槽位仍会保留）',
-        signOutConfirmBtn: '确认退出',
-        toastSignedOut: '已退出当前账号登录状态',
-        toastAccountActivated: (name) => `已切换至「${name}」`,
-        toastAccountAdded: (name) => `已添加并激活「${name}」`,
-        toastAccountRemoved: '已移除该账号槽位',
-        toastBridgeToggled: (on) => on ? '已开启 Google 官方会话校验跳板' : '已切换为直接跳转模式',
-        navHome: '首页',
-        navPreset: '导入导出',
-        navAdd: '新增',
-        backHome: '返回首页',
-        cancel: '取消',
-        delete: '删除',
-        saveChanges: '保存更改',
-        homeEmptyTitle: '暂无快捷入口',
-        homeEmptyDesc: '点击下方「新增」或进入「导入导出」载入 .zco 预设',
-        presetPageTitle: '预设与数据管理',
-        presetPageSubtitle: '将所有网页聚合导出为 .zco，或读取 .zco 恢复预设',
-        importCardTitle: '一键导入 .zco 预设',
-        importCardDesc: '自动读取 .zco 为 JS 对象，并载入预设名称与全部网页',
-        dropZoneTitle: '点击选择 .zco 文件导入',
-        dropZoneDesc: '支持拖拽文件到此区域，自动识别 JS 预设结构',
-        exportCardTitle: '一键导出 .zco 预设',
-        exportCardDesc: '将当前全部网页聚合成一个可复用的预设文件',
-        presetNameLabel: '预设名称',
-        presetNamePlaceholder: '例如：Google 账号常用预设',
-        exportCountText: (n) => `当前包含 <strong class="font-mono text-gray-900 dark:text-white">${n}</strong> 个网页`,
-        exportBtn: '导出 .zco 文件',
-        resetCardTitle: '恢复默认快捷入口',
-        resetCardDesc: '重置为初始的 9 个 Google 账号设置链接',
-        resetBtn: '重置默认',
-        searchPlaceholder: '输入网页名称或网址关键词搜索...',
-        searchAllHint: (n) => `全部快捷入口 (${n})`,
-        searchFoundHint: (n) => `找到 ${n} 个匹配项`,
-        searchCardTip: '点击卡片跳转 · 点击铅笔直接编辑',
-        searchEmptyTitle: '未找到匹配的快捷入口',
-        searchEmptyDesc: '尝试更换其他关键词，或直接新增入口',
-        clearSearchWord: '清空搜索词',
-        settingsTitle: '设置',
-        settingsSubtitle: '切换界面语言、外观主题与渐进式模糊',
-        themeTitle: '外观主题',
-        themeDesc: '选择浅色、深色或跟随系统自动切换',
-        themeLight: '浅色',
-        themeDark: '深色',
-        themeSystem: '跟随系统',
-        blurTitle: '渐进式模糊',
-        blurDesc: '卷积核随 Y 轴向上递增，顶部边缘呈现渐进虚化',
-        blurOff: '关闭',
-        blurSoft: '柔和',
-        blurMedium: '标准',
-        blurStrong: '强效',
-        langTitle: '显示语言',
-        langDesc: '支持中文、英文、日语与韩语即时切换',
-        langDragBadge: '长按拖动排序',
-        editModalTitle: '编辑快捷入口',
-        editModalSubtitle: '修改展示名称或目标跳转网址',
-        addModalTitle: '新增快捷入口',
-        addModalSubtitle: '添加自定义的 Google 账号或常用设置网页',
-        fieldName: '名称',
-        fieldNamePlaceholder: '例如：更改密码',
-        fieldUrl: '目标链接 (URL)',
-        fieldUrlPlaceholder: '粘贴完整网址，如 https://myaccount.google.com/...',
-        urlInvalid: '请输入有效的网址',
-        fieldIcon: '图标样式',
-        editCardAria: (name) => `编辑 ${name}`,
-        importModalTitle: '导入 .zco 预设',
-        importModalSubtitle: '已读取为 JS 预设对象，请选择导入方式',
-        importCountLabel: '包含网页数',
-        importPreviewTitle: '网页列表预览：',
-        importMerge: '追加合并',
-        importReplace: '覆盖导入全部',
-        deleteConfirmTitle: '删除快捷入口',
-        deleteConfirmDesc: (name) => `确定要删除“${name}”吗？删除后无法恢复。`,
-        deleteConfirmBtn: '确认删除',
-        resetConfirmTitle: '重置为默认列表',
-        resetConfirmDesc: '这将恢复初始的 9 个 Google 账号设置入口，并清除你自定义的修改。',
-        resetConfirmBtn: '确认重置',
-        toastUpdated: '快捷入口已更新',
-        toastAdded: '已添加新的快捷入口',
-        toastDeleted: '已删除该快捷入口',
-        toastReset: '已恢复默认列表',
-        toastImportedReplace: (name, n) => `已导入预设「${name}」（共 ${n} 项）`,
-        toastImportedMerge: (name, n) => `已追加预设「${name}」（新增 ${n} 项）`,
-        toastExported: (name) => `已导出预设「${name}.zco」`,
-        toastEmptyExport: '当前列表为空，无法导出',
-        toastImportError: '导入失败，请检查 .zco 文件格式',
-        toastReadError: '读取文件失败，请重试',
-        toastStorageError: '本地存储空间不足，保存失败',
-        toastLangChanged: '语言已切换为简体中文',
-        toastLangOrderSaved: '语言排序已保存',
-        toastThemeChanged: (mode) => `外观已切换为${mode}模式`,
-        toastBlurChanged: (level) => `渐进式模糊已设为「${level}」`
-      },
-      'en': {
-        defaultPresetName: 'Google Account',
-        appTitleSuffix: 'Quick Hub',
-        loadedPresetBadge: 'Preset Loaded',
-        itemsCount: (n) => `${n} items`,
-        accountBtnDefault: 'Account',
-        slotPrefix: 'Slot',
-        loggedInPill: 'Signed In',
-        signOutBtn: 'Sign Out',
-        accountsPageTitle: 'Google Multi-Account Switcher',
-        accountsPageSubtitle: 'Select active account; all cards verify login state & jump directly',
-        sessionBridgeTitle: 'Official Session Verification Bridge',
-        sessionBridgeDesc: 'Syncs cross-subdomain session via accounts.google.com before opening',
-        sessionBridgeOnPill: 'Signed In · Bridge On',
-        sessionBridgeOffPill: 'Signed In · Direct',
-        bannerSubOn: 'Tap any card to verify session and open for this account',
-        bannerSubOff: 'Tap any card to open with the active account slot',
-        switchAccountBtn: 'Switch',
-        savedAccountsTitle: 'Account Slots',
-        noAccountsEmpty: 'No account slots yet. Add a display name and slot index below.',
-        activeSlotBadge: 'Active',
-        addAccountTitle: 'Add Google Account Slot',
-        accountAliasLabel: 'Display Name (Shown for Login State)',
-        accountAliasPlaceholder: 'e.g. Main Profile / Work',
-        accountIdentifierLabel: 'Account Slot / authuser Index',
-        accountIdentifierPlaceholder: 'e.g. 0 or 1',
-        browserLoginHelperLink: 'Sign in to a new Google Account in browser ↗',
-        addAccountSubmitBtn: 'Add & Activate',
-        signOutConfirmTitle: 'Sign Out Current Account',
-        signOutConfirmDesc: 'Sign out of the current account state? Saved slots stay available.',
-        signOutConfirmBtn: 'Confirm Sign Out',
-        toastSignedOut: 'Signed out of current account',
-        toastAccountActivated: (name) => `Switched to "${name}"`,
-        toastAccountAdded: (name) => `Added & activated "${name}"`,
-        toastAccountRemoved: 'Account slot removed',
-        toastBridgeToggled: (on) => on ? 'Session verification bridge enabled' : 'Switched to direct jump mode',
-        navHome: 'Home',
-        navPreset: 'Import/Export',
-        navAdd: 'Add',
-        backHome: 'Back',
-        cancel: 'Cancel',
-        delete: 'Delete',
-        saveChanges: 'Save Changes',
-        homeEmptyTitle: 'No shortcuts yet',
-        homeEmptyDesc: 'Tap "Add" below or go to "Import/Export" to load a .zco preset',
-        presetPageTitle: 'Presets & Data',
-        presetPageSubtitle: 'Bundle all links into a .zco preset or load an existing one',
-        importCardTitle: 'Import .zco Preset',
-        importCardDesc: 'Parse .zco as a JS object and load preset name & all links',
-        dropZoneTitle: 'Click to select a .zco file',
-        dropZoneDesc: 'Or drag & drop here to parse JS preset structure',
-        exportCardTitle: 'Export .zco Preset',
-        exportCardDesc: 'Bundle all current shortcuts into a reusable preset file',
-        presetNameLabel: 'Preset Name',
-        presetNamePlaceholder: 'e.g. Google Account Shortcuts',
-        exportCountText: (n) => `Includes <strong class="font-mono text-gray-900 dark:text-white">${n}</strong> shortcuts`,
-        exportBtn: 'Export .zco',
-        resetCardTitle: 'Restore Default Shortcuts',
-        resetCardDesc: 'Reset to the initial 9 Google Account settings links',
-        resetBtn: 'Reset Defaults',
-        searchPlaceholder: 'Search by name or URL...',
-        searchAllHint: (n) => `All shortcuts (${n})`,
-        searchFoundHint: (n) => `Found ${n} matching items`,
-        searchCardTip: 'Tap card to open · Tap pencil to edit',
-        searchEmptyTitle: 'No matching shortcuts',
-        searchEmptyDesc: 'Try another keyword or add a new shortcut',
-        clearSearchWord: 'Clear search',
-        settingsTitle: 'Settings',
-        settingsSubtitle: 'Switch interface language, theme, and progressive blur',
-        themeTitle: 'Appearance',
-        themeDesc: 'Choose Light, Dark, or follow system setting',
-        themeLight: 'Light',
-        themeDark: 'Dark',
-        themeSystem: 'System',
-        blurTitle: 'Progressive Blur',
-        blurDesc: 'Kernel size increases upward along the Y-axis toward the top edge',
-        blurOff: 'Off',
-        blurSoft: 'Soft',
-        blurMedium: 'Standard',
-        blurStrong: 'Strong',
-        langTitle: 'Language',
-        langDesc: 'Switch between Chinese, English, Japanese, and Korean',
-        langDragBadge: 'Hold to reorder',
-        editModalTitle: 'Edit Shortcut',
-        editModalSubtitle: 'Update display title or destination URL',
-        addModalTitle: 'New Shortcut',
-        addModalSubtitle: 'Add a custom Google Account or settings link',
-        fieldName: 'Name',
-        fieldNamePlaceholder: 'e.g. Change Password',
-        fieldUrl: 'Destination URL',
-        fieldUrlPlaceholder: 'Paste full URL, e.g. https://myaccount.google.com/...',
-        urlInvalid: 'Please enter a valid URL',
-        fieldIcon: 'Icon Style',
-        editCardAria: (name) => `Edit ${name}`,
-        importModalTitle: 'Import .zco Preset',
-        importModalSubtitle: 'Parsed as JS preset object. Choose import mode:',
-        importCountLabel: 'Shortcuts Count',
-        importPreviewTitle: 'Preview:',
-        importMerge: 'Append & Merge',
-        importReplace: 'Replace All',
-        deleteConfirmTitle: 'Delete Shortcut',
-        deleteConfirmDesc: (name) => `Delete "${name}"? This action cannot be undone.`,
-        deleteConfirmBtn: 'Delete',
-        resetConfirmTitle: 'Reset to Defaults',
-        resetConfirmDesc: 'This will restore the 9 default Google Account links and clear custom edits.',
-        resetConfirmBtn: 'Confirm Reset',
-        toastUpdated: 'Shortcut updated',
-        toastAdded: 'New shortcut added',
-        toastDeleted: 'Shortcut deleted',
-        toastReset: 'Defaults restored',
-        toastImportedReplace: (name, n) => `Imported "${name}" (${n} items)`,
-        toastImportedMerge: (name, n) => `Merged "${name}" (+${n} items)`,
-        toastExported: (name) => `Exported "${name}.zco"`,
-        toastEmptyExport: 'List is empty, nothing to export',
-        toastImportError: 'Import failed, invalid .zco format',
-        toastReadError: 'Failed to read file',
-        toastStorageError: 'Storage quota exceeded',
-        toastLangChanged: 'Language switched to English',
-        toastLangOrderSaved: 'Language order saved',
-        toastThemeChanged: (mode) => `Theme switched to ${mode}`,
-        toastBlurChanged: (level) => `Progressive blur set to ${level}`
-      },
-      'ja': {
-        defaultPresetName: 'Google アカウント',
-        appTitleSuffix: 'クイックハブ',
-        loadedPresetBadge: 'プリセット適用中',
-        itemsCount: (n) => `${n} 件`,
-        accountBtnDefault: 'アカウント',
-        slotPrefix: 'スロット',
-        loggedInPill: 'ログイン済',
-        signOutBtn: 'ログアウト',
-        accountsPageTitle: 'Google マルチアカウント切替',
-        accountsPageSubtitle: '有効なアカウントを選択すると全カードでログイン状態を確認して遷移します',
-        sessionBridgeTitle: 'Google 公式セッション検証ブリッジ',
-        sessionBridgeDesc: '遷移前に accounts.google.com でログイン状態を同期・検証します',
-        sessionBridgeOnPill: 'ログイン済 · 検証 ON',
-        sessionBridgeOffPill: 'ログイン済 · 直接',
-        bannerSubOn: 'カードをタップするとログイン状態を確認してこのアカウントへ移動します',
-        bannerSubOff: 'カードをタップすると選択中のアカウントスロットへ移動します',
-        switchAccountBtn: '切替',
-        savedAccountsTitle: 'アカウントスロット一覧',
-        noAccountsEmpty: 'アカウントスロットがありません。下のフォームから名前と番号を追加してください。',
-        activeSlotBadge: '選択中',
-        addAccountTitle: 'Google アカウントスロットを追加',
-        accountAliasLabel: '表示名（ログイン状態に表示）',
-        accountAliasPlaceholder: '例：メインアカウント / 仕事用',
-        accountIdentifierLabel: 'アカウントスロット / authuser 番号',
-        accountIdentifierPlaceholder: '例：0 または 1',
-        browserLoginHelperLink: 'ブラウザで新しい Google アカウントにログイン ↗',
-        addAccountSubmitBtn: '追加して有効化',
-        signOutConfirmTitle: '現在のログイン状態を解除',
-        signOutConfirmDesc: '現在のログイン状態を解除しますか？（保存済みのスロットは残ります）',
-        signOutConfirmBtn: 'ログアウト確認',
-        toastSignedOut: '現在のアカウントのログイン状態を解除しました',
-        toastAccountActivated: (name) => `「${name}」に切り替えました`,
-        toastAccountAdded: (name) => `「${name}」を追加して有効化しました`,
-        toastAccountRemoved: 'アカウントスロットを削除しました',
-        toastBridgeToggled: (on) => on ? 'セッション検証ブリッジを有効にしました' : '直接遷移モードに切り替えました',
-        navHome: 'ホーム',
-        navPreset: '入出力',
-        navAdd: '追加',
-        backHome: '戻る',
-        cancel: 'キャンセル',
-        delete: '削除',
-        saveChanges: '保存',
-        homeEmptyTitle: 'ショートカットがありません',
-        homeEmptyDesc: '下の「追加」または「入出力」から .zco プリセットを読み込みます',
-        presetPageTitle: 'プリセット・データ管理',
-        presetPageSubtitle: 'すべてのリンクを .zco に書き出し、または読み込みます',
-        importCardTitle: '.zco プリセットを読み込む',
-        importCardDesc: '.zco を JS オブジェクトとして解析し、プリセット名とリンクを一括読込',
-        dropZoneTitle: 'クリックして .zco ファイルを選択',
-        dropZoneDesc: 'ドラッグ＆ドロップ対応・JS プリセット構造を自動認識',
-        exportCardTitle: '.zco プリセットを書き出す',
-        exportCardDesc: '現在のすべてのリンクを 1 つのプリセットファイルに集約',
-        presetNameLabel: 'プリセット名',
-        presetNamePlaceholder: '例：Google アカウント設定',
-        exportCountText: (n) => `現在 <strong class="font-mono text-gray-900 dark:text-white">${n}</strong> 件のリンクを含む`,
-        exportBtn: '.zco を書き出す',
-        resetCardTitle: '初期リストに戻す',
-        resetCardDesc: '初期の 9 個の Google アカウント設定リンクにリセットします',
-        resetBtn: '初期化',
-        searchPlaceholder: '名前や URL キーワードで検索...',
-        searchAllHint: (n) => `すべてのリンク (${n})`,
-        searchFoundHint: (n) => `${n} 件の一致`,
-        searchCardTip: 'カードで開く · 鉛筆アイコンで直接編集',
-        searchEmptyTitle: '一致するリンクが見つかりません',
-        searchEmptyDesc: '別のキーワードを試すか、新規追加してください',
-        clearSearchWord: '検索語をクリア',
-        settingsTitle: '設定',
-        settingsSubtitle: '表示言語・テーマ・プログレッシブブラーを設定します',
-        themeTitle: '外観テーマ',
-        themeDesc: 'ライト、ダーク、またはシステム設定に連動',
-        themeLight: 'ライト',
-        themeDark: 'ダーク',
-        themeSystem: 'システム',
-        blurTitle: 'プログレッシブブラー',
-        blurDesc: 'Y軸の上方向に向かってぼかしカーネルが段階的に拡大します',
-        blurOff: 'オフ',
-        blurSoft: '弱',
-        blurMedium: '標準',
-        blurStrong: '強',
-        langTitle: '表示言語',
-        langDesc: '中国語・英語・日本語・韓国語を即時切り替え',
-        langDragBadge: '長押しで並べ替え',
-        editModalTitle: 'ショートカットを編集',
-        editModalSubtitle: '表示名またはリンク先 URL を変更',
-        addModalTitle: '新規ショートカット',
-        addModalSubtitle: 'Google アカウントやよく使う設定ページを追加',
-        fieldName: '名称',
-        fieldNamePlaceholder: '例：パスワードの変更',
-        fieldUrl: 'リンク先 (URL)',
-        fieldUrlPlaceholder: 'URL を貼り付け（例：https://myaccount.google.com/...）',
-        urlInvalid: '有効な URL を入力してください',
-        fieldIcon: 'アイコン',
-        editCardAria: (name) => `${name} を編集`,
-        importModalTitle: '.zco プリセットのインポート',
-        importModalSubtitle: 'JS プリセットとして解析しました。取り込み方法を選択：',
-        importCountLabel: 'リンク数',
-        importPreviewTitle: 'プレビュー：',
-        importMerge: '追加して結合',
-        importReplace: 'すべて上書き',
-        deleteConfirmTitle: 'ショートカットを削除',
-        deleteConfirmDesc: (name) => `「${name}」を削除しますか？この操作は取り消せません。`,
-        deleteConfirmBtn: '削除する',
-        resetConfirmTitle: '初期リストにリセット',
-        resetConfirmDesc: '初期の 9 個のリンクに戻し、カスタム変更を消去します。',
-        resetConfirmBtn: 'リセット確認',
-        toastUpdated: '更新しました',
-        toastAdded: '新しいリンクを追加しました',
-        toastDeleted: '削除しました',
-        toastReset: '初期リストに戻しました',
-        toastImportedReplace: (name, n) => `プリセット「${name}」を読み込みました（${n} 件）`,
-        toastImportedMerge: (name, n) => `プリセット「${name}」を追加しました（+${n} 件）`,
-        toastExported: (name) => `「${name}.zco」を書き出しました`,
-        toastEmptyExport: 'リストが空のため書き出せません',
-        toastImportError: '読み込みに失敗しました。.zco 形式を確認してください',
-        toastReadError: 'ファイルの読み込みに失敗しました',
-        toastStorageError: 'ストレージ容量が不足しています',
-        toastLangChanged: '言語を日本語に切り替えました',
-        toastLangOrderSaved: '言語の並び順を保存しました',
-        toastThemeChanged: (mode) => `テーマを${mode}に切り替えました`,
-        toastBlurChanged: (level) => `プログレッシブブラーを「${level}」に設定しました`
-      },
-      'ko': {
-        defaultPresetName: 'Google 계정',
-        appTitleSuffix: '빠른 허브',
-        loadedPresetBadge: '프리셋 적용됨',
-        itemsCount: (n) => `${n}개`,
-        accountBtnDefault: '계정',
-        slotPrefix: '슬롯',
-        loggedInPill: '로그인됨',
-        signOutBtn: '로그아웃',
-        accountsPageTitle: 'Google 멀티 계정 전환',
-        accountsPageSubtitle: '활성 계정을 선택하면 모든 카드가 로그인 상태를 검증 후 이동합니다',
-        sessionBridgeTitle: 'Google 공식 세션 검증 브리지',
-        sessionBridgeDesc: '이동 전 accounts.google.com을 통해 로그인 상태를 동기화 및 검증합니다',
-        sessionBridgeOnPill: '로그인됨 · 검증 ON',
-        sessionBridgeOffPill: '로그인됨 · 직접',
-        bannerSubOn: '카드를 탭하면 로그인 상태를 확인하고 해당 계정으로 이동합니다',
-        bannerSubOff: '카드를 탭하면 활성 계정 슬롯으로 이동합니다',
-        switchAccountBtn: '전환',
-        savedAccountsTitle: '계정 슬롯 목록',
-        noAccountsEmpty: '등록된 계정이 없습니다. 아래에서 이름과 슬롯 번호를 추가하세요.',
-        activeSlotBadge: '활성',
-        addAccountTitle: 'Google 계정 슬롯 추가',
-        accountAliasLabel: '표시 이름 (로그인 상태에 표시)',
-        accountAliasPlaceholder: '예: 메인 계정 / 업무용',
-        accountIdentifierLabel: '계정 슬롯 / authuser 번호',
-        accountIdentifierPlaceholder: '예: 0 또는 1',
-        browserLoginHelperLink: '브라우저에서 새 Google 계정 로그인 ↗',
-        addAccountSubmitBtn: '추가 및 활성화',
-        signOutConfirmTitle: '현재 로그인 해제',
-        signOutConfirmDesc: '현재 로그인 상태를 해제하시겠습니까? (저장된 슬롯은 유지됩니다)',
-        signOutConfirmBtn: '로그아웃 확인',
-        toastSignedOut: '현재 계정 로그인이 해제되었습니다',
-        toastAccountActivated: (name) => `"${name}" 계정으로 전환되었습니다`,
-        toastAccountAdded: (name) => `"${name}" 추가 및 활성화 완료`,
-        toastAccountRemoved: '계정 슬롯이 삭제되었습니다',
-        toastBridgeToggled: (on) => on ? '세션 검증 브리지가 활성화되었습니다' : '직접 이동 모드로 전환되었습니다',
-        navHome: '홈',
-        navPreset: '가져오기/내보내기',
-        navAdd: '추가',
-        backHome: '홈으로',
-        cancel: '취소',
-        delete: '삭제',
-        saveChanges: '저장',
-        homeEmptyTitle: '바로가기가 없습니다',
-        homeEmptyDesc: '하단 "추가"를 누르거나 "가져오기/내보내기"에서 .zco 프리셋을 불러오세요',
-        presetPageTitle: '프리셋 및 데이터 관리',
-        presetPageSubtitle: '모든 링크를 .zco 파일로 묶어 내보내거나 불러옵니다',
-        importCardTitle: '.zco 프리셋 가져오기',
-        importCardDesc: '.zco 파일을 JS 객체로 읽어 프리셋 이름과 모든 링크를 불러옵니다',
-        dropZoneTitle: '클릭하여 .zco 파일 선택',
-        dropZoneDesc: '드래그 앤 드롭 지원 · JS 프리셋 구조 자동 인식',
-        exportCardTitle: '.zco 프리셋 내보내기',
-        exportCardDesc: '현재 모든 웹페이지를 하나의 프리셋 파일로 저장합니다',
-        presetNameLabel: '프리셋 이름',
-        presetNamePlaceholder: '예: Google 계정 바로가기',
-        exportCountText: (n) => `현재 <strong class="font-mono text-gray-900 dark:text-white">${n}</strong>개의 링크 포함`,
-        exportBtn: '.zco 내보내기',
-        resetCardTitle: '기본 목록으로 복원',
-        resetCardDesc: '초기 9개의 Google 계정 설정 링크로 초기화합니다',
-        resetBtn: '기본값 복원',
-        searchPlaceholder: '이름 또는 URL 키워드 검색...',
-        searchAllHint: (n) => `전체 바로가기 (${n})`,
-        searchFoundHint: (n) => `${n}개 일치`,
-        searchCardTip: '카드 클릭 시 이동 · 연필 클릭 시 바로 편집',
-        searchEmptyTitle: '일치하는 바로가기가 없습니다',
-        searchEmptyDesc: '다른 검색어를 입력하거나 새로 추가하세요',
-        clearSearchWord: '검색어 지우기',
-        settingsTitle: '설정',
-        settingsSubtitle: '표시 언어, 화면 테마 및 점진적 블러를 변경합니다',
-        themeTitle: '화면 테마',
-        themeDesc: '라이트, 다크 또는 시스템 설정에 맞춤',
-        themeLight: '라이트',
-        themeDark: '다크',
-        themeSystem: '시스템',
-        blurTitle: '점진적 블러',
-        blurDesc: 'Y축 위로 갈수록 블러 커널 크기가 점진적으로 증가합니다',
-        blurOff: '끄기',
-        blurSoft: '약하게',
-        blurMedium: '표준',
-        blurStrong: '강하게',
-        langTitle: '표시 언어',
-        langDesc: '중국어, 영어, 일본어, 한국어 즉시 전환',
-        langDragBadge: '길게 눌러 정렬',
-        editModalTitle: '바로가기 편집',
-        editModalSubtitle: '표시 이름 또는 이동할 URL 수정',
-        addModalTitle: '새 바로가기 추가',
-        addModalSubtitle: '사용자 지정 Google 계정 또는 설정 링크 추가',
-        fieldName: '이름',
-        fieldNamePlaceholder: '예: 비밀번호 변경',
-        fieldUrl: '대상 링크 (URL)',
-        fieldUrlPlaceholder: '전체 URL 붙여넣기 (예: https://myaccount.google.com/...)',
-        urlInvalid: '유효한 URL을 입력하세요',
-        fieldIcon: '아이콘 스타일',
-        editCardAria: (name) => `${name} 편집`,
-        importModalTitle: '.zco 프리셋 가져오기',
-        importModalSubtitle: 'JS 프리셋 객체로 읽었습니다. 가져오기 방식을 선택하세요:',
-        importCountLabel: '포함된 링크 수',
-        importPreviewTitle: '미리보기:',
-        importMerge: '추가 병합',
-        importReplace: '전체 덮어쓰기',
-        deleteConfirmTitle: '바로가기 삭제',
-        deleteConfirmDesc: (name) => `"${name}" 항목을 삭제하시겠습니까? 삭제 후 복구할 수 없습니다.`,
-        deleteConfirmBtn: '삭제 확인',
-        resetConfirmTitle: '기본 목록으로 초기화',
-        resetConfirmDesc: '초기 9개의 Google 계정 링크로 복원하고 사용자 수정 사항을 지웁니다.',
-        resetConfirmBtn: '초기화 확인',
-        toastUpdated: '바로가기가 업데이트되었습니다',
-        toastAdded: '새 바로가기가 추가되었습니다',
-        toastDeleted: '바로가기가 삭제되었습니다',
-        toastReset: '기본 목록으로 복원되었습니다',
-        toastImportedReplace: (name, n) => `프리셋 "${name}" 가져오기 완료 (${n}개)`,
-        toastImportedMerge: (name, n) => `프리셋 "${name}" 병합 완료 (+${n}개)`,
-        toastExported: (name) => `"${name}.zco" 내보내기 완료`,
-        toastEmptyExport: '목록이 비어 있어 내보낼 수 없습니다',
-        toastImportError: '가져오기 실패: .zco 파일 형식을 확인하세요',
-        toastReadError: '파일을 읽지 못했습니다',
-        toastStorageError: '로컬 저장 공간이 부족합니다',
-        toastLangChanged: '언어가 한국어로 변경되었습니다',
-        toastLangOrderSaved: '언어 순서가 저장되었습니다',
-        toastThemeChanged: (mode) => `테마가 ${mode} 모드로 변경되었습니다`,
-        toastBlurChanged: (level) => `점진적 블러가 '${level}'(으)로 설정되었습니다`
-      }
-    };
+  'zh-CN': {
+    defaultPresetName: "Google 账号",
+    appTitleSuffix: "快捷中心",
+    loadedPresetBadge: "已载入预设",
+    itemsCount: (n) => `${n} 项`,
+    accountBtnDefault: "账号",
+    slotPrefix: "槽位",
+    loggedInPill: "已选择",
+    signOutBtn: "取消选择",
+    accountsPageTitle: "Google 多账号切换",
+    accountsPageSubtitle: "选择当前激活账号，所有卡片将自动校验登录态并直达",
+    sessionBridgeTitle: "Google 官方会话校验跳板",
+    sessionBridgeDesc: "跳转前自动向 accounts.google.com 校验并同步跨子域登录态",
+    sessionBridgeOnPill: "已选择 · 校验开",
+    sessionBridgeOffPill: "已选择 · 直跳",
+    bannerSubOn: "点击任意卡片将自动校验登录态并进入该账户",
+    bannerSubOff: "点击任意卡片将携带当前账号槽位直达目标页",
+    switchAccountBtn: "切换账号",
+    savedAccountsTitle: "账号槽位列表",
+    noAccountsEmpty: "暂未添加账号槽位，请在下方添加名称与槽位序号",
+    activeSlotBadge: "当前登录",
+    addAccountTitle: "添加 Google 账号槽位",
+    accountAliasLabel: "显示名称（登录状态展示此名称）",
+    accountAliasPlaceholder: "例如：苏婉晴 / 日区主号",
+    accountIdentifierLabel: "账号槽位 / authuser 序号",
+    accountIdentifierPlaceholder: "例如：0 或 1",
+    browserLoginHelperLink: "在浏览器中登录新 Google 账号 ↗",
+    addAccountSubmitBtn: "添加并激活",
+    signOutConfirmTitle: "取消选择当前账号",
+    signOutConfirmDesc: "确定要取消选择当前账号吗？这不会退出你在浏览器里的 Google 登录，只是本页不再用这个槽位。（已保存的槽位仍会保留）",
+    signOutConfirmBtn: "确认退出",
+    toastSignedOut: "已取消选择当前账号",
+    toastAccountActivated: (name) => `已切换至「${name}」`,
+    toastAccountAdded: (name) => `已添加并激活「${name}」`,
+    toastAccountRemoved: "已移除该账号槽位",
+    toastBridgeToggled: (on) => on ? '已开启 Google 官方会话校验跳板' : '已切换为直接跳转模式',
+    navHome: "首页",
+    navPreset: "导入导出",
+    navAdd: "新增",
+    backHome: "返回首页",
+    cancel: "取消",
+    delete: "删除",
+    saveChanges: "保存更改",
+    homeEmptyTitle: "暂无快捷入口",
+    homeEmptyDesc: "点击下方「新增」或进入「导入导出」载入 .zco 预设",
+    presetPageTitle: "预设与数据管理",
+    presetPageSubtitle: "将所有网页聚合导出为 .zco，或读取 .zco 恢复预设",
+    importCardTitle: "一键导入 .zco 预设",
+    importCardDesc: "自动读取 .zco 为 JS 对象，并载入预设名称与全部网页",
+    dropZoneTitle: "点击选择 .zco 文件导入",
+    dropZoneDesc: "支持拖拽文件到此区域，自动识别 JS 预设结构",
+    exportCardTitle: "一键导出 .zco 预设",
+    exportCardDesc: "将当前全部网页聚合成一个可复用的预设文件",
+    presetNameLabel: "预设名称",
+    presetNamePlaceholder: "例如：Google 账号常用预设",
+    exportCountText: (n) => `当前包含 <strong class="font-mono text-gray-900 dark:text-white">${n}</strong> 个网页`,
+    exportBtn: "导出 .zco 文件",
+    resetCardTitle: "恢复默认快捷入口",
+    resetCardDesc: "重置为初始的 9 个 Google 账号设置链接",
+    resetBtn: "重置默认",
+    searchPlaceholder: "输入网页名称或网址关键词搜索...",
+    searchAllHint: (n) => `全部快捷入口 (${n})`,
+    searchFoundHint: (n) => `找到 ${n} 个匹配项`,
+    searchCardTip: "点击卡片跳转 · 点击铅笔直接编辑",
+    searchEmptyTitle: "未找到匹配的快捷入口",
+    searchEmptyDesc: "尝试更换其他关键词，或直接新增入口",
+    clearSearchWord: "清空搜索词",
+    settingsTitle: "设置",
+    settingsSubtitle: "切换界面语言、外观主题与渐进式模糊",
+    themeTitle: "外观主题",
+    themeDesc: "选择浅色、深色或跟随系统自动切换",
+    themeLight: "浅色",
+    themeDark: "深色",
+    themeSystem: "跟随系统",
+    blurTitle: "渐进式模糊",
+    blurDesc: "卷积核随 Y 轴向上递增，顶部边缘呈现渐进虚化",
+    blurOff: "关闭",
+    blurSoft: "柔和",
+    blurMedium: "标准",
+    blurStrong: "强效",
+    langTitle: "显示语言",
+    langDesc: "支持中文、英文、日语与韩语即时切换",
+    langDragBadge: "长按拖动排序",
+    editModalTitle: "编辑快捷入口",
+    editModalSubtitle: "修改展示名称或目标跳转网址",
+    addModalTitle: "新增快捷入口",
+    addModalSubtitle: "添加自定义的 Google 账号或常用设置网页",
+    fieldName: "名称",
+    fieldNamePlaceholder: "例如：更改密码",
+    fieldUrl: "目标链接 (URL)",
+    fieldUrlPlaceholder: "粘贴完整网址，如 https://myaccount.google.com/...",
+    urlInvalid: "请输入有效的网址",
+    fieldIcon: "图标样式",
+    editCardAria: (name) => `编辑 ${name}`,
+    importModalTitle: "导入 .zco 预设",
+    importModalSubtitle: "已读取为 JS 预设对象，请选择导入方式",
+    importCountLabel: "包含网页数",
+    importPreviewTitle: "网页列表预览：",
+    importMerge: "追加合并",
+    importReplace: "覆盖导入全部",
+    deleteConfirmTitle: "删除快捷入口",
+    deleteConfirmDesc: (name) => `确定要删除“${name}”吗？删除后无法恢复。`,
+    deleteConfirmBtn: "确认删除",
+    resetConfirmTitle: "重置为默认列表",
+    resetConfirmDesc: "这将恢复初始的 9 个 Google 账号设置入口，并清除你自定义的修改。",
+    resetConfirmBtn: "确认重置",
+    toastUpdated: "快捷入口已更新",
+    toastAdded: "已添加新的快捷入口",
+    toastDeleted: "已删除该快捷入口",
+    toastReset: "已恢复默认列表",
+    toastImportedReplace: (name, n) => `已导入预设「${name}」（共 ${n} 项）`,
+    toastImportedMerge: (name, n) => `已追加预设「${name}」（新增 ${n} 项）`,
+    toastExported: (name) => `已导出预设「${name}.zco」`,
+    toastEmptyExport: "当前列表为空，无法导出",
+    toastImportError: "导入失败，请检查 .zco 文件格式",
+    toastReadError: "读取文件失败，请重试",
+    toastStorageError: "本地存储空间不足，保存失败",
+    toastLangChanged: "语言已切换为简体中文",
+    toastLangOrderSaved: "语言排序已保存",
+    toastThemeChanged: (mode) => `外观已切换为${mode}模式`,
+    toastBlurChanged: (level) => `渐进式模糊已设为「${level}」`
+  }
+};;
+
+
+    // 瘦身版：非中文语言包按需加载（lang/<code>.js），首屏只带中文
+    const __langLoadPromises = {};
+    function loadLanguagePack(code) {
+      if (I18N[code]) return Promise.resolve(I18N[code]);
+      if (__langLoadPromises[code]) return __langLoadPromises[code];
+      __langLoadPromises[code] = new Promise((resolve) => {
+        const s = document.createElement('script');
+        s.src = 'lang/' + code + '.js';
+        s.onload = () => {
+          if (window.__LANG_PACKS__ && window.__LANG_PACKS__[code]) {
+            I18N[code] = window.__LANG_PACKS__[code];
+          }
+          resolve(I18N[code] || null);
+        };
+        s.onerror = () => resolve(null);
+        document.head.appendChild(s);
+      });
+      return __langLoadPromises[code];
+    }
 
     const ALL_DEFAULT_PRESET_NAMES = Object.values(I18N).map(d => d.defaultPresetName);
 
@@ -1650,6 +1184,18 @@
       return accountSlots.find(acc => acc.id === activeAccountId) || null;
     }
 
+    // 优化版：头像只信任 Google 头像域名，其他 URL 一律丢弃，防止 URL 参数伪造头像 / 追踪
+    function isTrustedAvatarUrl(url) {
+      return /^https:\/\/(?:lh\d+\.)?googleusercontent\.com\//i.test(String(url || '').trim());
+    }
+
+    // 优化版：账号标识只允许 0-99 的数字槽位，或有效邮箱
+    function isValidAccountIdentifier(raw) {
+      const v = String(raw || '').trim();
+      return /^(?:[0-9]|[1-9][0-9])$/.test(v) ||
+        /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(v);
+    }
+
     function getAvatarInnerHtml(acc) {
       const nameText = deriveDisplayName(acc && acc.displayName, acc && acc.identifier);
       const initial = nameText && !/^[A-Za-z0-9_]+ #\d+$/.test(nameText)
@@ -1657,7 +1203,7 @@
         : 'G';
       const customAvatar = ((acc && acc.avatarUrl) || '').trim();
 
-      if (customAvatar && /^https?:\/\//i.test(customAvatar)) {
+      if (isTrustedAvatarUrl(customAvatar)) {
         return `<img src="${escapeHtml(customAvatar)}" alt="${escapeHtml(initial)}" class="w-full h-full object-cover" onerror="this.parentElement.textContent='${escapeHtml(initial)}'" />`;
       }
       return escapeHtml(initial);
@@ -1670,6 +1216,9 @@
 
     /**
      * 构造带多账号 authuser 与官方会话校验跳板（passive=true）的目标 URL
+     * 优化版说明：跳板只是让 Google 同步浏览器已有的登录态，不是凭证。
+     * 如果该账号在浏览器里根本没登录，Google 会正常显示登录页，这是预期行为，
+     * 不要试图绕过它去“拿到”登录态。
      */
     function resolveTargetNavigationUrl(rawUrl) {
       const activeAcc = getActiveAccount();
@@ -1717,8 +1266,11 @@
     }
 
     function activateAccountSlot(identifier, rawDisplayName = '', avatarUrl = '', showToastMsg = true) {
+      // 优化版：拒绝非法标识，不从不可信来源创建槽位
+      if (!isValidAccountIdentifier(identifier)) return;
       const cleanId = (identifier || '').trim() || '0';
-      const cleanAvatar = (avatarUrl || '').trim();
+      // 优化版：只保留可信头像域名，其他丢弃
+      const cleanAvatar = isTrustedAvatarUrl(avatarUrl) ? (avatarUrl || '').trim() : '';
       const resolvedName = deriveDisplayName(rawDisplayName, cleanId);
 
       const existing = accountSlots.find(a => a.identifier.toLowerCase() === cleanId.toLowerCase());
@@ -1750,6 +1302,7 @@
       }
     }
 
+    // 优化版：这里只是取消本页的账号选择，不会退出浏览器里的 Google 登录
     function signOutCurrentAccount() {
       activeAccountId = '';
       saveAccountsState();
@@ -1758,29 +1311,9 @@
       showToast(t('toastSignedOut'));
     }
 
-    function consumeSyncQueryCallback() {
-      try {
-        const urlObj = new URL(window.location.href);
-        const syncName = (urlObj.searchParams.get('sync_name') || '').trim();
-        const syncEmail = (urlObj.searchParams.get('sync_email') || '').trim();
-        const syncSlot = (urlObj.searchParams.get('sync_slot') || '').trim();
-        const syncAvatar = (urlObj.searchParams.get('sync_avatar') || '').trim();
-
-        if (!syncName && !syncEmail && !syncSlot) return;
-
-        const slotId = syncSlot || syncEmail || '0';
-        const autoName = deriveDisplayName(syncName, syncEmail || slotId);
-        activateAccountSlot(slotId, autoName, syncAvatar, true);
-
-        urlObj.searchParams.delete('sync_name');
-        urlObj.searchParams.delete('sync_email');
-        urlObj.searchParams.delete('sync_slot');
-        urlObj.searchParams.delete('sync_avatar');
-        if (window.history && window.history.replaceState) {
-          window.history.replaceState({}, document.title, urlObj.toString());
-        }
-      } catch (_) {}
-    }
+    // 优化版：已删除 consumeSyncQueryCallback。
+    // 不再信任 URL 里的 sync_name / sync_email / sync_slot / sync_avatar，
+    // 账号只能在页面里手动添加，避免任意链接伪造账号和头像。
 
     function updateAccountsUI() {
       const activeAcc = getActiveAccount();
@@ -2239,6 +1772,13 @@
      * 多语言应用与所有视图即时刷新
      */
     function applyLanguage(langCode, persist = true) {
+      if (!I18N[langCode]) {
+        // 语言包还没加载：先加载，加载完再应用；加载失败则回落中文
+        loadLanguagePack(langCode).then((pack) => {
+          applyLanguage(pack ? langCode : 'zh-CN', persist);
+        });
+        return;
+      }
       currentLang = I18N[langCode] ? langCode : 'zh-CN';
       document.documentElement.lang = currentLang;
 
@@ -2425,7 +1965,6 @@
             applyProgressiveBlur(currentBlurLevel, false);
             renderLanguageOptions();
             applyLanguage(currentLang, false);
-            consumeSyncQueryCallback();
             return;
           }
         }
@@ -2441,7 +1980,6 @@
       renderLanguageOptions();
       applyLanguage(currentLang, false);
       saveShortcuts();
-      consumeSyncQueryCallback();
     }
 
     function saveShortcuts() {
@@ -2888,6 +2426,10 @@
       const identifier = newAccountIdentifierInput.value.trim();
       const rawName = newAccountLabelInput.value.trim();
       if (!identifier) return;
+      if (!isValidAccountIdentifier(identifier)) {
+        showToast('请输入 0-99 的槽位序号，或有效邮箱', 'error');
+        return;
+      }
 
       const resolvedName = deriveDisplayName(rawName, identifier);
       activateAccountSlot(identifier, resolvedName, '', false);
@@ -2897,11 +2439,7 @@
       showToast(t('toastAccountAdded', resolvedName));
     });
 
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') {
-        consumeSyncQueryCallback();
-      }
-    });
+    // 优化版：已删除 visibilitychange 时的 sync 回调，不再从 URL 同步账号。
 
     function bindGridInteractions(gridElement) {
       gridElement.addEventListener('click', (e) => {
