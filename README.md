@@ -5,7 +5,6 @@
 
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Live-brightgreen)](https://guguli685-creator.github.io/google-Schnell/)
 [![HTML](https://img.shields.io/badge/HTML-Single%20Page-orange)](./index.html)
-[![License](https://img.shields.io/badge/License-MIT-blue)](./LICENSE)
 
 **在线体验 Live Demo:** https://guguli685-creator.github.io/google-Schnell/
 
