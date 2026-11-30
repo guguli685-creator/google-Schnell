@@ -981,7 +981,9 @@
       return __langLoadPromises[code];
     }
 
-    const ALL_DEFAULT_PRESET_NAMES = Object.values(I18N).map(d => d.defaultPresetName);
+    // 瘦身版首屏只有中文在 I18N 里，不能从 I18N 推导默认预设名，
+    // 否则英文/日文/韩文的默认名会被误判为自定义预设
+    const ALL_DEFAULT_PRESET_NAMES = ['Google 账号', 'Google Account', 'Google アカウント', 'Google 계정'];
 
     const LANG_ITEMS_META = {
       'zh-CN': { nativeLabel: '简体中文', subLabel: '中文' },
@@ -1020,6 +1022,7 @@
     ];
 
     const STORAGE_KEY = 'untitled_google_shortcuts_v1';
+    const SHORTCUTS_BACKUP_KEY = 'untitled_google_shortcuts_backup_v1';
     const PRESET_NAME_STORAGE_KEY = 'untitled_google_preset_name_v1';
     const CUSTOM_PRESET_FLAG_KEY = 'untitled_google_is_custom_preset_v1';
     const LANG_STORAGE_KEY = 'untitled_google_lang_v1';
@@ -1064,6 +1067,28 @@
         console.error('写入本地存储失败:', err);
         showToast(t('toastStorageError'), 'error');
         return false;
+      }
+    }
+
+    // 备份键静默写入：备份写失败不弹错，只是不多一份保险
+    function safeStorageSetSilent(key, value) {
+      try {
+        localStorage.setItem(key, value);
+        return true;
+      } catch (err) {
+        console.warn('备份写入失败:', err);
+        return false;
+      }
+    }
+
+    // 单项安全解析：某一项存坏了只丢那一项，绝不能连累整个预设
+    function safeJsonParse(raw) {
+      if (!raw) return null;
+      try {
+        return JSON.parse(raw);
+      } catch (err) {
+        console.warn('本地存储解析失败，已忽略该项:', err);
+        return null;
       }
     }
 
@@ -1909,81 +1934,93 @@
     }
 
     function loadSettingsAndShortcuts() {
-      try {
-        const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
-        if (savedTheme) currentTheme = savedTheme;
+      // 每一项单独读、单独校验：任何一项存坏了都只丢那一项，
+      // 绝不能像以前那样一个 try 包全部、一处报错就把整个预设重置回默认并覆盖掉已保存的数据。
+      const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+      if (savedTheme) currentTheme = savedTheme;
 
-        const savedBlur = localStorage.getItem(BLUR_STORAGE_KEY);
-        if (savedBlur && BLUR_SCALES[savedBlur] !== undefined) currentBlurLevel = savedBlur;
+      const savedBlur = localStorage.getItem(BLUR_STORAGE_KEY);
+      if (savedBlur && BLUR_SCALES[savedBlur] !== undefined) currentBlurLevel = savedBlur;
 
-        const savedLang = localStorage.getItem(LANG_STORAGE_KEY);
-        if (savedLang && I18N[savedLang]) currentLang = savedLang;
+      // 瘦身版首屏只有中文在 I18N 里，不能用 I18N[savedLang] 判断：
+      // 那样保存过的英文/日文/韩文每次打开都会被丢回中文。
+      // 这里只认四个合法语言码，语言包由 applyLanguage 按需异步加载后应用。
+      const savedLang = localStorage.getItem(LANG_STORAGE_KEY);
+      if (savedLang && ['zh-CN', 'en', 'ja', 'ko'].includes(savedLang)) currentLang = savedLang;
 
-        const savedBridge = localStorage.getItem(SESSION_BRIDGE_KEY);
-        if (savedBridge !== null) useSessionBridge = savedBridge === '1';
+      const savedBridge = localStorage.getItem(SESSION_BRIDGE_KEY);
+      if (savedBridge !== null) useSessionBridge = savedBridge === '1';
 
-        const savedAccountsRaw = localStorage.getItem(ACCOUNTS_STORAGE_KEY);
-        if (savedAccountsRaw) {
-          const parsedAccounts = JSON.parse(savedAccountsRaw);
-          if (Array.isArray(parsedAccounts)) {
-            accountSlots = parsedAccounts.map(item => ({
-              ...item,
-              displayName: deriveDisplayName(item.displayName || item.label, item.identifier)
-            }));
-          }
-        }
-
-        const savedActiveId = localStorage.getItem(ACTIVE_ACCOUNT_ID_KEY);
-        if (savedActiveId && accountSlots.some(a => a.id === savedActiveId)) {
-          activeAccountId = savedActiveId;
-        }
-
-        const savedOrderRaw = localStorage.getItem(LANG_ORDER_STORAGE_KEY);
-        if (savedOrderRaw) {
-          const parsedOrder = JSON.parse(savedOrderRaw);
-          if (Array.isArray(parsedOrder) && parsedOrder.length === DEFAULT_LANG_ORDER.length && DEFAULT_LANG_ORDER.every(k => parsedOrder.includes(k))) {
-            langOrder = parsedOrder;
-          }
-        }
-
-        const savedPresetName = localStorage.getItem(PRESET_NAME_STORAGE_KEY);
-        const savedCustomFlag = localStorage.getItem(CUSTOM_PRESET_FLAG_KEY);
-        if (savedPresetName && savedPresetName.trim()) {
-          currentPresetName = savedPresetName.trim();
-          isCustomPreset = savedCustomFlag === '1' || !ALL_DEFAULT_PRESET_NAMES.includes(currentPresetName);
-        } else {
-          currentPresetName = I18N[currentLang].defaultPresetName;
-          isCustomPreset = false;
-        }
-
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) {
-            shortcuts = parsed;
-            applyTheme(currentTheme, false);
-            applyProgressiveBlur(currentBlurLevel, false);
-            renderLanguageOptions();
-            applyLanguage(currentLang, false);
-            return;
-          }
-        }
-      } catch (err) {
-        console.error('读取本地存储失败:', err);
+      const parsedAccounts = safeJsonParse(localStorage.getItem(ACCOUNTS_STORAGE_KEY));
+      if (Array.isArray(parsedAccounts)) {
+        accountSlots = parsedAccounts.map(item => ({
+          ...item,
+          displayName: deriveDisplayName(item.displayName || item.label, item.identifier)
+        }));
       }
 
-      shortcuts = JSON.parse(JSON.stringify(DEFAULT_SHORTCUTS));
-      currentPresetName = I18N[currentLang].defaultPresetName;
-      isCustomPreset = false;
+      const savedActiveId = localStorage.getItem(ACTIVE_ACCOUNT_ID_KEY);
+      if (savedActiveId && accountSlots.some(a => a.id === savedActiveId)) {
+        activeAccountId = savedActiveId;
+      }
+
+      const parsedOrder = safeJsonParse(localStorage.getItem(LANG_ORDER_STORAGE_KEY));
+      if (Array.isArray(parsedOrder) && parsedOrder.length === DEFAULT_LANG_ORDER.length && DEFAULT_LANG_ORDER.every(k => parsedOrder.includes(k))) {
+        langOrder = parsedOrder;
+      }
+
+      const savedPresetName = localStorage.getItem(PRESET_NAME_STORAGE_KEY);
+      const savedCustomFlag = localStorage.getItem(CUSTOM_PRESET_FLAG_KEY);
+      if (savedPresetName && savedPresetName.trim()) {
+        currentPresetName = savedPresetName.trim();
+        // 有明确的自定义标记就信标记；只有老数据没有标记时才按名字推断
+        if (savedCustomFlag === '0' || savedCustomFlag === '1') {
+          isCustomPreset = savedCustomFlag === '1';
+        } else {
+          isCustomPreset = !ALL_DEFAULT_PRESET_NAMES.includes(currentPresetName);
+        }
+      } else {
+        currentPresetName = I18N[currentLang].defaultPresetName;
+        isCustomPreset = false;
+      }
+
+      // 先读主存储，读不到或损坏再读备份；两个都坏才用默认，且只在内存里用默认，
+      // 绝不回写覆盖 —— 否则一次读取失败就会把用户导入的预设永久删掉。
+      const storedShortcuts = readStoredShortcuts();
+      if (storedShortcuts) {
+        shortcuts = storedShortcuts;
+      } else {
+        shortcuts = JSON.parse(JSON.stringify(DEFAULT_SHORTCUTS));
+      }
+
       applyTheme(currentTheme, false);
       applyProgressiveBlur(currentBlurLevel, false);
       renderLanguageOptions();
       applyLanguage(currentLang, false);
-      saveShortcuts();
+    }
+
+    // 读已保存的快捷入口：主存储优先，备份兜底；返回 null 表示两边都不可用
+    function readStoredShortcuts() {
+      const primary = safeJsonParse(localStorage.getItem(STORAGE_KEY));
+      if (isValidShortcutList(primary)) return primary;
+      const backup = safeJsonParse(localStorage.getItem(SHORTCUTS_BACKUP_KEY));
+      if (isValidShortcutList(backup)) {
+        // 主存储坏了但备份还在：用备份恢复，并把它写回主存储
+        safeStorageSetSilent(STORAGE_KEY, JSON.stringify(backup));
+        return backup;
+      }
+      return null;
+    }
+
+    function isValidShortcutList(list) {
+      return Array.isArray(list) && list.every(item => item && typeof item === 'object' && typeof item.name === 'string' && item.name.trim() && typeof item.url === 'string' && item.url.trim());
     }
 
     function saveShortcuts() {
-      const ok1 = safeStorageSet(STORAGE_KEY, JSON.stringify(shortcuts));
+      const payload = JSON.stringify(shortcuts);
+      const ok1 = safeStorageSet(STORAGE_KEY, payload);
+      // 再写一份备份：下次打开主存储读坏了还能从备份恢复
+      safeStorageSetSilent(SHORTCUTS_BACKUP_KEY, payload);
       const ok2 = safeStorageSet(PRESET_NAME_STORAGE_KEY, currentPresetName);
       const ok3 = safeStorageSet(CUSTOM_PRESET_FLAG_KEY, isCustomPreset ? '1' : '0');
       updateHeaderPresetDisplay();
@@ -2582,10 +2619,10 @@
         ...item,
         id: `preset-${Date.now()}-${idx}`
       }));
-      saveShortcuts();
+      const savedOk = saveShortcuts();
       closeImportModal();
       switchView('home');
-      showToast(t('toastImportedReplace', currentPresetName, shortcuts.length));
+      if (savedOk) showToast(t('toastImportedReplace', currentPresetName, shortcuts.length));
     });
 
     importMergeBtn.addEventListener('click', () => {
@@ -2597,10 +2634,10 @@
       currentPresetName = pendingImportData.presetName;
       isCustomPreset = true;
       shortcuts = [...shortcuts, ...incoming];
-      saveShortcuts();
+      const savedOk = saveShortcuts();
       closeImportModal();
       switchView('home');
-      showToast(t('toastImportedMerge', currentPresetName, incoming.length));
+      if (savedOk) showToast(t('toastImportedMerge', currentPresetName, incoming.length));
     });
 
     subpageExportForm.addEventListener('submit', (e) => {
