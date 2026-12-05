@@ -2390,8 +2390,21 @@
             continue;
           }
           const parsedData = parseZcoToJs(rawText, entry.file);
-          const existingUrls = new Set(shortcuts.map(s => s.url));
-          const incoming = parsedData.shortcuts.filter(item => !existingUrls.has(item.url));
+          // 按 URL 去重；同 URL 但名字/图标不同的，用预设的覆盖——
+          // 预设是该链接的权威命名（比如预设里叫“查看账号归属地”，
+          // 默认叫“确认账号当前的国家或地区”，要显示预设的名字）。
+          const existingByUrl = new Map(shortcuts.map(s => [s.url, s]));
+          const incoming = [];
+          for (const item of parsedData.shortcuts) {
+            const existing = existingByUrl.get(item.url);
+            if (!existing) {
+              incoming.push(item);
+            } else if (existing.name !== item.name || existing.icon !== item.icon) {
+              existing.name = item.name;
+              existing.icon = item.icon;
+              mergedAny = true;
+            }
+          }
           if (incoming.length > 0) {
             incoming.forEach((item, idx) => {
               shortcuts.push({ ...item, id: `builtin-${Date.now()}-${idx}` });
