@@ -193,6 +193,23 @@
         </div>
       </div>
 
+      <!-- 卡片：内置预设（随网页自动载入） -->
+      <div class="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 sm:p-5 shadow-xs space-y-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 flex items-center justify-center text-gray-700 dark:text-gray-200 shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h3 data-i18n="builtinPresetsTitle" class="text-sm font-semibold text-gray-900 dark:text-white truncate">内置预设</h3>
+            <p data-i18n="builtinPresetsDesc" class="text-xs text-gray-500 dark:text-gray-400 truncate">随网页自动载入的预设，刷新后无需重新导入</p>
+          </div>
+        </div>
+        <ul id="builtinPresetList" class="space-y-2"></ul>
+        <p id="builtinPresetEmpty" data-i18n="builtinPresetEmpty" class="hidden text-xs text-gray-500 dark:text-gray-400">暂无内置预设</p>
+      </div>
+
       <!-- 卡片 2：一键导出 .zco 预设 -->
       <div class="rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 sm:p-5 shadow-xs space-y-3.5">
         <div class="flex items-center gap-2.5">
@@ -895,6 +912,12 @@
     exportBtn: "导出 .zco 文件",
     resetCardTitle: "恢复默认快捷入口",
     resetCardDesc: "重置为初始的 9 个 Google 账号设置链接",
+    builtinPresetsTitle: "内置预设",
+    builtinPresetsDesc: "随网页自动载入的预设，刷新后无需重新导入",
+    builtinPresetLoaded: "已载入",
+    builtinPresetLoading: "载入中",
+    builtinPresetFailed: "载入失败",
+    builtinPresetEmpty: "暂无内置预设",
     resetBtn: "重置默认",
     searchPlaceholder: "输入网页名称或网址关键词搜索...",
     searchAllHint: (n) => `全部快捷入口 (${n})`,
@@ -1023,6 +1046,8 @@
 
     const STORAGE_KEY = 'untitled_google_shortcuts_v1';
     const SHORTCUTS_BACKUP_KEY = 'untitled_google_shortcuts_backup_v1';
+    const BUILTIN_PRESETS_INDEX_URL = 'presets/index.json';
+    const BUILTIN_PRESETS_APPLIED_KEY = 'untitled_google_builtin_presets_v1';
     const PRESET_NAME_STORAGE_KEY = 'untitled_google_preset_name_v1';
     const CUSTOM_PRESET_FLAG_KEY = 'untitled_google_is_custom_preset_v1';
     const LANG_STORAGE_KEY = 'untitled_google_lang_v1';
@@ -1052,6 +1077,7 @@
     let selectedIconKey = 'link';
     let pendingConfirmCallback = null;
     let pendingImportData = null;
+    let builtinPresetViewItems = [];
 
     function t(key, ...args) {
       const dict = I18N[currentLang] || I18N['zh-CN'];
@@ -1848,6 +1874,7 @@
         renderSearchCards();
       } else if (activeView === 'preset') {
         subpageExportCountLabel.innerHTML = t('exportCountText', shortcuts.length);
+        renderBuiltinPresetList(builtinPresetViewItems);
       } else if (activeView === 'accounts') {
         updateAccountsUI();
       }
@@ -2273,6 +2300,118 @@
         showToast(t('toastReadError'), 'error');
       };
       reader.readAsText(file, 'UTF-8');
+    }
+
+    // 内置预设：随网页自动载入（presets/index.json 清单 + 同目录 .zco 文件）。
+    // 刷新后无需重新导入；只追加本地还没有的链接，绝不覆盖用户自己的快捷入口；
+    // 每个预设文件只合入一次（按文件内容哈希记录），之后文件内容变了才会再次合入新链接，
+    // 所以用户删掉某个内置链接后，刷新不会把它再带回来。
+    function hashString(str) {
+      let h = 5381;
+      for (let i = 0; i < str.length; i++) {
+        h = ((h << 5) + h + str.charCodeAt(i)) >>> 0;
+      }
+      return h.toString(36);
+    }
+
+    function readAppliedBuiltinPresets() {
+      const parsed = safeJsonParse(localStorage.getItem(BUILTIN_PRESETS_APPLIED_KEY));
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    }
+
+    function renderBuiltinPresetList(items) {
+      const list = document.getElementById('builtinPresetList');
+      const empty = document.getElementById('builtinPresetEmpty');
+      if (!list) return;
+      if (!items || items.length === 0) {
+        list.innerHTML = '';
+        if (empty) empty.classList.remove('hidden');
+        return;
+      }
+      if (empty) empty.classList.add('hidden');
+      list.innerHTML = items.map((it) => {
+        const statusText = it.status === 'loaded' ? t('builtinPresetLoaded')
+          : it.status === 'failed' ? t('builtinPresetFailed')
+          : t('builtinPresetLoading');
+        const statusCls = it.status === 'loaded'
+          ? 'bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-300'
+          : it.status === 'failed'
+            ? 'bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300'
+            : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300';
+        const desc = currentLang === 'en' && it.descriptionEn ? it.descriptionEn : (it.description || '');
+        return `
+          <li class="flex items-start justify-between gap-3 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-25 dark:bg-gray-950/60 px-3 py-2.5">
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-gray-900 dark:text-white truncate">${escapeHtml(it.name)}</p>
+              ${desc ? `<p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 leading-relaxed">${escapeHtml(desc)}</p>` : ''}
+              <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">${escapeHtml(t('itemsCount', it.count))}</p>
+            </div>
+            <span class="shrink-0 whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-medium ${statusCls}">${escapeHtml(statusText)}</span>
+          </li>`;
+      }).join('');
+    }
+
+    async function loadBuiltinPresets() {
+      let manifest = null;
+      try {
+        const res = await fetch(BUILTIN_PRESETS_INDEX_URL, { cache: 'no-cache' });
+        if (!res.ok) throw new Error('index not found');
+        manifest = await res.json();
+      } catch (_) {
+        // 本地双击打开 index.html 时 fetch 会被浏览器拦截：静默跳过，手动导入 .zco 仍然可用
+        builtinPresetViewItems = [];
+        renderBuiltinPresetList(builtinPresetViewItems);
+        return;
+      }
+      const entries = manifest && Array.isArray(manifest.presets) ? manifest.presets : [];
+      const applied = readAppliedBuiltinPresets();
+      let mergedAny = false;
+      builtinPresetViewItems = [];
+      for (const entry of entries) {
+        if (!entry || typeof entry.file !== 'string' || !entry.file.trim()) continue;
+        const viewItem = {
+          file: entry.file,
+          name: entry.name || entry.file,
+          description: entry.description || '',
+          descriptionEn: entry.descriptionEn || '',
+          count: typeof entry.count === 'number' ? entry.count : 0,
+          status: 'loading'
+        };
+        builtinPresetViewItems.push(viewItem);
+        renderBuiltinPresetList(builtinPresetViewItems);
+        try {
+          const res = await fetch('presets/' + entry.file, { cache: 'no-cache' });
+          if (!res.ok) throw new Error('preset not found');
+          const rawText = await res.text();
+          const hash = hashString(rawText);
+          if (applied[entry.file] === hash) {
+            viewItem.status = 'loaded';
+            renderBuiltinPresetList(builtinPresetViewItems);
+            continue;
+          }
+          const parsedData = parseZcoToJs(rawText, entry.file);
+          const existingUrls = new Set(shortcuts.map(s => s.url));
+          const incoming = parsedData.shortcuts.filter(item => !existingUrls.has(item.url));
+          if (incoming.length > 0) {
+            incoming.forEach((item, idx) => {
+              shortcuts.push({ ...item, id: `builtin-${Date.now()}-${idx}` });
+            });
+            mergedAny = true;
+          }
+          viewItem.count = parsedData.shortcuts.length;
+          applied[entry.file] = hash;
+          safeStorageSetSilent(BUILTIN_PRESETS_APPLIED_KEY, JSON.stringify(applied));
+          viewItem.status = 'loaded';
+        } catch (err) {
+          console.error('载入内置预设失败:', entry.file, err);
+          viewItem.status = 'failed';
+        }
+        renderBuiltinPresetList(builtinPresetViewItems);
+      }
+      if (mergedAny) {
+        saveShortcuts();
+        renderHomeCards();
+      }
     }
 
     function renderIconPicker() {
@@ -2798,6 +2937,8 @@
     // 启动初始化
     loadSettingsAndShortcuts();
     renderHomeCards();
+    // 内置预设：从同目录 presets/ 自动载入，刷新后无需重新导入
+    loadBuiltinPresets();
   </script>
 </body>
 </html>

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "presets": [
+    {
+      "file": "yu-xuanling.zco",
+      "name": "余宣灵",
+      "description": "Google 账号管理常用入口合集：查看归属地、修改国家/地区、密码、辅助邮箱、手机号、身份验证器、通行密钥、付款中心与账号恢复等 15 个链接，一站式管理账号安全与资料。",
+      "descriptionEn": "Google account management shortcuts: account region, country, password, recovery email, phone, authenticator, passkeys, payments and account recovery — 15 links for managing your account in one place.",
+      "count": 15
+    }
+  ]
+}

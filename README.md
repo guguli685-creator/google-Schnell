@@ -30,6 +30,7 @@
 | 🔍 搜索 | 按名称或网址关键词快速找到快捷入口 |
 | ➕ 自定义卡片 | 新增、编辑、删除快捷入口，自定义名称、链接和图标 |
 | 📦 导入 / 导出预设 | 把全部网页导出为 `.zco` 预设文件，也可一键导入，支持追加合并或覆盖导入 |
+| 📦 内置预设 | `presets/` 里的预设随网页自动载入，刷新后无需重新导入 |
 | 🎨 外观主题 | 浅色 / 深色 / 跟随系统 |
 | 🌫️ 渐进式模糊 | 顶部模糊强度：关闭 / 柔和 / 标准 / 强效，支持减弱动态偏好 |
 | 🌐 四种语言 | 中文 / English / 日本語 / 한국어，界面内即时切换，语言卡片可长按拖动排序 |
@@ -47,6 +48,16 @@
 | 更改辅助邮箱 | 账号安全设置 |
 | 更改手机号 | 救援电话设置 |
 | 身份验证器 | 两步验证 · 身份验证器 |
+
+### 📦 内置预设（自动载入）
+
+仓库里有个 `presets/` 文件夹，专门放预设文件。网页打开时会自动从同目录载入这些预设，刷新后也不用重新导入；只会追加本地还没有的链接，不会覆盖你自己的快捷入口。
+
+| 预设 | 内容 |
+|---|---|
+| 余宣灵 | Google 账号管理常用入口合集：查看归属地、修改国家/地区、密码、辅助邮箱、手机号、身份验证器、通行密钥、付款中心与账号恢复等 15 个链接，一站式管理账号安全与资料 |
+
+想再加预设：把 `.zco` 文件放进 `presets/`，再在 `presets/index.json` 里加一行（文件名、名称、介绍），下次打开网页就自动载入。
 
 ### 🖥️ 怎么用
 
@@ -80,6 +91,9 @@
 │   ├── en.js           # 英文语言包，按需加载
 │   ├── ja.js           # 日文语言包，按需加载
 │   └── ko.js           # 韩文语言包，按需加载
+├── presets/
+│   ├── index.json        # 内置预设清单
+│   └── yu-xuanling.zco  # 预设：余宣灵（15 个账号管理入口）
 └── README.md
 ```
 
@@ -105,6 +119,7 @@ It collects the 9 Google account settings pages you use most but can never find,
 | 🔍 Search | Find a shortcut by name or URL keyword |
 | ➕ Custom cards | Add, edit, and delete shortcuts with custom names, URLs, and icons |
 | 📦 Import / export presets | Export all links as a `.zco` preset, or import one — append & merge, or replace all |
+| 📦 Built-in presets | Presets in `presets/` auto-load with the page — no re-import after refresh |
 | 🎨 Themes | Light / Dark / Follow system |
 | 🌫️ Progressive blur | Top blur strength: Off / Soft / Standard / Strong, respects reduced-motion |
 | 🌐 4 languages | 中文 / English / 日本語 / 한국어, switch instantly in the app, reorder language cards by long-press drag |
@@ -122,6 +137,16 @@ It collects the 9 Google account settings pages you use most but can never find,
 | Change recovery email | Account security |
 | Change phone number | Rescue phone |
 | Authenticator | 2-Step Verification · Authenticator |
+
+### 📦 Built-in presets (auto-loaded)
+
+The repo has a `presets/` folder for preset files. The page auto-loads them from the same directory on startup, so they survive refreshes with no manual re-import. Only links you don't already have are added — your own shortcuts are never overwritten.
+
+| Preset | Contents |
+|---|---|
+| 余宣灵 | Google account management shortcuts: account region, country, password, recovery email, phone, authenticator, passkeys, payments and account recovery — 15 links for managing your account in one place. |
+
+To add another preset: drop the `.zco` file into `presets/` and add one entry (file, name, description) to `presets/index.json`. It auto-loads on the next page open.
 
 ### 🖥️ How to use
 
@@ -155,6 +180,9 @@ The version in this repo is the slim build:
 │   ├── en.js           # English pack, loaded on demand
 │   ├── ja.js           # Japanese pack, loaded on demand
 │   └── ko.js           # Korean pack, loaded on demand
+├── presets/
+│   ├── index.json        # Built-in preset manifest
+│   └── yu-xuanling.zco  # Preset: 余宣灵 (15 account management links)
 └── README.md
 ```
 

@@ -1,0 +1,99 @@
+{
+  "format": "zco-js-preset",
+  "version": "1.0",
+  "presetName": "余宣灵",
+  "exportedAt": "2026-12-05T02:11:38.930Z",
+  "count": 15,
+  "shortcuts": [
+    {
+      "id": "preset-1796012428896-0",
+      "name": "查看账号归属地",
+      "url": "https://policies.google.com/terms",
+      "icon": "globe"
+    },
+    {
+      "id": "preset-1796012428896-1",
+      "name": "修改账号当前的国家或地区",
+      "url": "https://policies.google.com/country-association-form",
+      "icon": "mapPin"
+    },
+    {
+      "id": "preset-1796012428896-2",
+      "name": "谷歌个人首页",
+      "url": "https://accounts.google.com/signin",
+      "icon": "user"
+    },
+    {
+      "id": "preset-1796012428896-3",
+      "name": "语言设置",
+      "url": "https://myaccount.google.com/language",
+      "icon": "languages"
+    },
+    {
+      "id": "preset-1796012428896-4",
+      "name": "设备管理",
+      "url": "https://myaccount.google.com/device-activity",
+      "icon": "devices"
+    },
+    {
+      "id": "preset-1796012428896-5",
+      "name": "更改密码",
+      "url": "https://myaccount.google.com/signinoptions/password",
+      "icon": "key"
+    },
+    {
+      "id": "preset-1796012428896-6",
+      "name": "更改辅助邮箱",
+      "url": "https://myaccount.google.com/security",
+      "icon": "mail"
+    },
+    {
+      "id": "preset-1796012428896-7",
+      "name": "更改手机号",
+      "url": "https://myaccount.google.com/signinoptions/rescuephone",
+      "icon": "phone"
+    },
+    {
+      "id": "preset-1796012428896-8",
+      "name": "身份验证器",
+      "url": "https://myaccount.google.com/two-step-verification/authenticator",
+      "icon": "shield"
+    },
+    {
+      "id": "preset-1796012428896-9",
+      "name": "验证年龄",
+      "url": "https://myaccount.google.com/age-verification",
+      "icon": "link"
+    },
+    {
+      "id": "preset-1796012428896-10",
+      "name": "付款资料中心",
+      "url": "https://payments.google.com/",
+      "icon": "link"
+    },
+    {
+      "id": "preset-1796012428896-11",
+      "name": "通行密钥直达入口",
+      "url": "https://myaccount.google.com/signinoptions/passkeys",
+      "icon": "link"
+    },
+    {
+      "id": "preset-1796012428896-12",
+      "name": "账号恢复",
+      "url": "https://g.co/recover",
+      "icon": "link"
+    },
+    {
+      "id": "preset-1796012428896-13",
+      "name": "注册个人账号",
+      "url": "https://accounts.google.com/signup",
+      "icon": "link"
+    },
+    {
+      "id": "custom-1796436202926",
+      "name": "判定账号法定修改地址",
+      "url": "https://myaccount.google.com/addressbook?utm_source=payments-center&utm_medium=addresses",
+      "icon": "link"
+    }
+  ]
+}
