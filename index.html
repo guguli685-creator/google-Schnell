@@ -2893,8 +2893,12 @@
           currentPresetName = t('defaultPresetName');
           isCustomPreset = false;
           saveShortcuts();
+          // 内置预设是网站自带的：重置要清掉“已合入”记录并重跑载入，
+          // 否则刷新后列表显示“已载入”，但被重置掉的内置链接永远回不来。
+          try { localStorage.removeItem(BUILTIN_PRESETS_APPLIED_KEY); } catch (_) {}
           switchView('home');
           showToast(t('toastReset'));
+          loadBuiltinPresets();
         }
       });
     });
