@@ -6,7 +6,7 @@
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Live-brightgreen)](https://guguli685-creator.github.io/google-Schnell/)
 [![HTML](https://img.shields.io/badge/HTML-Single%20Page-orange)](./index.html)
 
-**在线体验 Live Demo:** https://guguli685-creator.github.io/google-Schnell/
+**在线体验 Live Demo:** https://guguli685-creator.github.io/google-Schnell/ · 备用 Backup: http://schnell.ccwu.cc/
 
 **语言 Language:** [中文](#-中文) · [English](#-english)
 
