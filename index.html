@@ -1047,7 +1047,7 @@
     const STORAGE_KEY = 'untitled_google_shortcuts_v1';
     const SHORTCUTS_BACKUP_KEY = 'untitled_google_shortcuts_backup_v1';
     const BUILTIN_PRESETS_INDEX_URL = 'presets/index.json';
-    const BUILTIN_PRESETS_APPLIED_KEY = 'untitled_google_builtin_presets_v1';
+    const BUILTIN_DELETED_KEY = 'untitled_google_builtin_deleted_v1';
     const PRESET_NAME_STORAGE_KEY = 'untitled_google_preset_name_v1';
     const CUSTOM_PRESET_FLAG_KEY = 'untitled_google_is_custom_preset_v1';
     const LANG_STORAGE_KEY = 'untitled_google_lang_v1';
@@ -2303,20 +2303,17 @@
     }
 
     // 内置预设：随网页自动载入（presets/index.json 清单 + 同目录 .zco 文件）。
-    // 刷新后无需重新导入；只追加本地还没有的链接，绝不覆盖用户自己的快捷入口；
-    // 每个预设文件只合入一次（按文件内容哈希记录），之后文件内容变了才会再次合入新链接，
-    // 所以用户删掉某个内置链接后，刷新不会把它再带回来。
-    function hashString(str) {
-      let h = 5381;
-      for (let i = 0; i < str.length; i++) {
-        h = ((h << 5) + h + str.charCodeAt(i)) >>> 0;
-      }
-      return h.toString(36);
+    // 预设文件就是权威：每次打开都按文件内容同步一次——缺的补上，
+    // 名字/图标不一样的按文件里的改过来；用户亲手删掉的链接记在
+    // “已删除”名单里，不再回来；重置会清空这份名单，全部恢复。
+    // 这样不用记“合入过没有”，刷新、重置、改预设文件都不会再出岔子。
+    function readDeletedBuiltinUrls() {
+      const parsed = safeJsonParse(localStorage.getItem(BUILTIN_DELETED_KEY));
+      return Array.isArray(parsed) ? new Set(parsed.filter(u => typeof u === 'string')) : new Set();
     }
 
-    function readAppliedBuiltinPresets() {
-      const parsed = safeJsonParse(localStorage.getItem(BUILTIN_PRESETS_APPLIED_KEY));
-      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    function saveDeletedBuiltinUrls(set) {
+      safeStorageSetSilent(BUILTIN_DELETED_KEY, JSON.stringify([...set]));
     }
 
     function renderBuiltinPresetList(items) {
@@ -2352,6 +2349,8 @@
     }
 
     async function loadBuiltinPresets() {
+      // 旧版的“已合入”哈希记录已经没用了，删掉（新版不再记合入，只记用户删了哪个链接）。
+      try { localStorage.removeItem('untitled_google_builtin_presets_v1'); } catch (_) {}
       let manifest = null;
       try {
         const res = await fetch(BUILTIN_PRESETS_INDEX_URL, { cache: 'no-cache' });
@@ -2364,8 +2363,10 @@
         return;
       }
       const entries = manifest && Array.isArray(manifest.presets) ? manifest.presets : [];
-      const applied = readAppliedBuiltinPresets();
-      let mergedAny = false;
+      const deletedUrls = readDeletedBuiltinUrls();
+      const allPresetUrls = new Set();
+      let anyFailed = false;
+      let changed = false;
       builtinPresetViewItems = [];
       for (const entry of entries) {
         if (!entry || typeof entry.file !== 'string' || !entry.file.trim()) continue;
@@ -2383,45 +2384,42 @@
           const res = await fetch('presets/' + entry.file, { cache: 'no-cache' });
           if (!res.ok) throw new Error('preset not found');
           const rawText = await res.text();
-          const hash = hashString(rawText);
-          if (applied[entry.file] === hash) {
-            viewItem.status = 'loaded';
-            renderBuiltinPresetList(builtinPresetViewItems);
-            continue;
-          }
           const parsedData = parseZcoToJs(rawText, entry.file);
-          // 按 URL 去重；同 URL 但名字/图标不同的，用预设的覆盖——
-          // 预设是该链接的权威命名（比如预设里叫“查看账号归属地”，
-          // 默认叫“确认账号当前的国家或地区”，要显示预设的名字）。
+          for (const item of parsedData.shortcuts) allPresetUrls.add(item.url);
+          // 按文件同步：删除名单里的跳过；缺的补上；名字/图标不一样的按文件改过来。
           const existingByUrl = new Map(shortcuts.map(s => [s.url, s]));
-          const incoming = [];
           for (const item of parsedData.shortcuts) {
+            if (deletedUrls.has(item.url)) continue;
             const existing = existingByUrl.get(item.url);
             if (!existing) {
-              incoming.push(item);
+              const fresh = { ...item, id: `builtin-${Date.now()}-${shortcuts.length}` };
+              shortcuts.push(fresh);
+              existingByUrl.set(item.url, fresh);
+              changed = true;
             } else if (existing.name !== item.name || existing.icon !== item.icon) {
               existing.name = item.name;
               existing.icon = item.icon;
-              mergedAny = true;
+              changed = true;
             }
           }
-          if (incoming.length > 0) {
-            incoming.forEach((item, idx) => {
-              shortcuts.push({ ...item, id: `builtin-${Date.now()}-${idx}` });
-            });
-            mergedAny = true;
-          }
           viewItem.count = parsedData.shortcuts.length;
-          applied[entry.file] = hash;
-          safeStorageSetSilent(BUILTIN_PRESETS_APPLIED_KEY, JSON.stringify(applied));
           viewItem.status = 'loaded';
         } catch (err) {
           console.error('载入内置预设失败:', entry.file, err);
           viewItem.status = 'failed';
+          anyFailed = true;
         }
         renderBuiltinPresetList(builtinPresetViewItems);
       }
-      if (mergedAny) {
+      // 文件里删掉的链接也要从页面上拿掉（只删由内置预设加进来的 builtin- 链接，
+      // 默认和用户自己的不动）。只有全部文件都载入成功时才做，免得某个文件
+      // 一时没读到就误删。
+      if (!anyFailed) {
+        const before = shortcuts.length;
+        shortcuts = shortcuts.filter(sc => !(typeof sc.id === 'string' && sc.id.startsWith('builtin-') && !allPresetUrls.has(sc.url)));
+        if (shortcuts.length !== before) changed = true;
+      }
+      if (changed) {
         saveShortcuts();
         renderHomeCards();
       }
@@ -2887,6 +2885,13 @@
         description: t('deleteConfirmDesc', target.name),
         confirmText: t('deleteConfirmBtn'),
         onConfirm: () => {
+          // 删掉的链接记进内置预设的“已删除”名单，自动载入时不再把它带回来。
+          // （只影响内置预设的自动同步；手动导入、自己新增不受影响。）
+          if (target && target.url) {
+            const deleted = readDeletedBuiltinUrls();
+            deleted.add(target.url);
+            saveDeletedBuiltinUrls(deleted);
+          }
           shortcuts = shortcuts.filter(item => item.id !== id);
           saveShortcuts();
           refreshCurrentCards();
@@ -2906,9 +2911,9 @@
           currentPresetName = t('defaultPresetName');
           isCustomPreset = false;
           saveShortcuts();
-          // 内置预设是网站自带的：重置要清掉“已合入”记录并重跑载入，
-          // 否则刷新后列表显示“已载入”，但被重置掉的内置链接永远回不来。
-          try { localStorage.removeItem(BUILTIN_PRESETS_APPLIED_KEY); } catch (_) {}
+          // 内置预设是网站自带的：重置要清空“已删除”名单并重跑载入，
+          // 之前删掉的内置链接也会全部恢复。
+          try { localStorage.removeItem(BUILTIN_DELETED_KEY); } catch (_) {}
           switchView('home');
           showToast(t('toastReset'));
           loadBuiltinPresets();
